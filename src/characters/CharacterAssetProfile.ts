@@ -157,9 +157,9 @@ export type HumanoidMorphTarget = (typeof HUMANOID_MORPH_TARGETS)[number];
 
 export const CHARACTER_ASSET_PROFILES: Readonly<Record<CharacterBodyType, CharacterAssetProfile>> = {
   male: {
-    id: "sb_humanoid_male_rebuilt_v2",
+    id: "sb_humanoid_male_base_01",
     bodyType: "male",
-    glbUrl: "/assets/characters/base/male/sb_humanoid_male_rebuilt_v2.glb",
+    glbUrl: "/assets/characters/base/male/male.glb",
     skeletonId: "sb_humanoid_shared_v1",
     bodyMeshName: HUMANOID_BODY_MESH_NAME,
     eyeMeshName: HUMANOID_EYES_MESH_NAME,
