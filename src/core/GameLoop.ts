@@ -4,6 +4,7 @@ import type { EventBus } from "./EventBus";
 import { Logger } from "../utils/Logger";
 
 export interface GameLoopCallbacks {
+  onBeforeFrame?: (deltaSec: number) => void;
   onFixedUpdate: (fixedDeltaSec: number) => void;
   onUpdate: (deltaSec: number) => void;
   onRender: (deltaSec: number, interpolationAlpha: number) => void;
@@ -18,6 +19,7 @@ export class GameLoop {
   private userPaused = false;
   private visibilityPaused = false;
   private contextLostPaused = false;
+  private settingsPaused = false;
 
   private lastTimestampMs = 0;
   private accumulatorSec = 0;
@@ -75,11 +77,12 @@ export class GameLoop {
     Logger.info("GameLoop", "Centralized game loop stopped.");
   }
 
-  public pause(reason: "user" | "visibility" | "contextLoss" = "user"): void {
+  public pause(reason: "user" | "visibility" | "contextLoss" | "settings" = "user"): void {
     const wasPaused = this.isPaused();
     if (reason === "user") this.userPaused = true;
     if (reason === "visibility") this.visibilityPaused = true;
     if (reason === "contextLoss") this.contextLostPaused = true;
+    if (reason === "settings") this.settingsPaused = true;
 
     this.accumulatorSec = 0;
     if (!wasPaused && this.isPaused()) {
@@ -88,11 +91,12 @@ export class GameLoop {
     }
   }
 
-  public resume(reason: "user" | "visibility" | "contextRestored" = "user"): void {
+  public resume(reason: "user" | "visibility" | "contextRestored" | "settings" = "user"): void {
     const wasPaused = this.isPaused();
     if (reason === "user") this.userPaused = false;
     if (reason === "visibility") this.visibilityPaused = false;
     if (reason === "contextRestored") this.contextLostPaused = false;
+    if (reason === "settings") this.settingsPaused = false;
 
     if (wasPaused && !this.isPaused()) {
       this.lastTimestampMs = performance.now();
@@ -103,7 +107,7 @@ export class GameLoop {
   }
 
   public isPaused(): boolean {
-    return this.userPaused || this.visibilityPaused || this.contextLostPaused;
+    return this.userPaused || this.visibilityPaused || this.contextLostPaused || this.settingsPaused;
   }
 
   public isUserPaused(): boolean {
@@ -129,6 +133,8 @@ export class GameLoop {
 
     const deltaSec = Math.min(Math.max(rawDeltaSec, 0.0001), GameConfig.loop.maxDeltaTimeSec);
     const fixedStep = GameConfig.loop.fixedTimestepSec;
+
+    this.callbacks.onBeforeFrame?.(deltaSec);
 
     if (!this.isPaused()) {
       this.accumulatorSec += deltaSec;
