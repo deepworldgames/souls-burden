@@ -6,6 +6,7 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import type { CharacterBodyType } from "./CharacterAssetProfile";
+import { resolveAssetUrl } from "../utils/AssetPath";
 
 export interface CharacterAppearanceParams {
   skinToneHex: string;
@@ -149,18 +150,18 @@ export class CharacterAppearanceMaterialFactory {
     mat.roughness = params.skinRoughness;
 
     if (texturePaths?.skinAlbedo) {
-      mat.albedoTexture = new Texture(texturePaths.skinAlbedo, scene);
+      mat.albedoTexture = new Texture(resolveAssetUrl(texturePaths.skinAlbedo), scene);
     } else {
       mat.albedoTexture = createProceduralSkinAlbedo(scene, `sb_${bodyType}_proc_skin_albedo`, "#ffffff");
     }
 
     if (texturePaths?.skinNormal) {
-      mat.bumpTexture = new Texture(texturePaths.skinNormal, scene);
+      mat.bumpTexture = new Texture(resolveAssetUrl(texturePaths.skinNormal), scene);
       mat.bumpTexture.level = 0.75;
     }
 
     if (texturePaths?.skinOrm) {
-      const orm = new Texture(texturePaths.skinOrm, scene);
+      const orm = new Texture(resolveAssetUrl(texturePaths.skinOrm), scene);
       mat.metallicTexture = orm;
       mat.useRoughnessFromMetallicTextureGreen = true;
       mat.useAmbientOcclusionFromMetallicTextureRed = true;
@@ -186,7 +187,7 @@ export class CharacterAppearanceMaterialFactory {
     mat.metallic = 0.0;
     mat.roughness = 0.08;
     mat.albedoTexture = irisTexturePath
-      ? new Texture(irisTexturePath, scene)
+      ? new Texture(resolveAssetUrl(irisTexturePath), scene)
       : createProceduralEyeTexture(scene, `sb_${bodyType}_proc_eye`, params.irisColorHex);
 
     // Corneal wetness & specular reflection
