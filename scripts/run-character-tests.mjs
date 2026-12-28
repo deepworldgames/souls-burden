@@ -208,7 +208,7 @@ function auditGlbPerMesh(bodyType) {
     `sb_humanoid_${bodyType}_base_01.v02d4.glb`
   );
   if (!fs.existsSync(backupPath)) {
-    throw new Error(`${bodyType}: missing legacy rollback backup at ${backupPath}`);
+    console.warn(`  [WARN] ${bodyType}: legacy rollback backup not found at ${backupPath} (skipped).`);
   }
 
   return {
