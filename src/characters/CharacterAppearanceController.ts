@@ -12,6 +12,10 @@ import {
 import type { CharacterBodyType } from "./CharacterAssetProfile";
 import type { HumanoidMorphTargetId } from "./CharacterMorphProfile";
 import {
+  buildProceduralHairCards,
+  REBUILT_MALE_PBR_TEXTURES,
+} from "./CharacterRebuiltHairAndPBR";
+import {
   CharacterAppearanceMaterialFactory,
   DEFAULT_APPEARANCE_PARAMS,
   type CharacterAppearanceParams,
@@ -40,11 +44,10 @@ function clamp01(value: number | undefined, fallback = 0.5): number {
 }
 
 /**
- * Builds the shared runtime face for both Character Creator and PvP.
- * Facial parts are separate 3D meshes attached to the shared head bone.
- * The imported eye shell is hidden because its current presentation reads as
- * dark orbital patches; the replacement eyes are independently shaded and
- * driven by the creator's eye morph controls.
+ * Builds the shared runtime appearance for both Character Creator and PvP.
+ * The skinned GLB eyes are retained; iris details, eyelids and other facial
+ * features are attached to the existing head bone. PBR maps and procedural
+ * scalp/ribbon geometry are shared by both gameplay surfaces.
  */
 export class CharacterAppearanceController {
   private readonly scene: Scene;
@@ -95,7 +98,14 @@ export class CharacterAppearanceController {
       ...initialParams,
     };
 
-    this.skinMaterial = CharacterAppearanceMaterialFactory.createSkinMaterial(scene, bodyType, this.state, texturePaths);
+    const resolvedTexturePaths =
+      texturePaths ?? (bodyType === "male" ? REBUILT_MALE_PBR_TEXTURES : undefined);
+    this.skinMaterial = CharacterAppearanceMaterialFactory.createSkinMaterial(
+      scene,
+      bodyType,
+      this.state,
+      resolvedTexturePaths
+    );
     this.hairMaterial = CharacterAppearanceMaterialFactory.createHairMaterial(scene, `sb_${bodyType}_hair_mat`, this.state.hairColorHex);
     this.eyebrowMaterial = CharacterAppearanceMaterialFactory.createHairMaterial(scene, `sb_${bodyType}_brow_mat`, this.state.eyebrowColorHex);
 
@@ -411,7 +421,6 @@ export class CharacterAppearanceController {
   public setIrisColor(hex: string): void {
     this.state.irisColorHex = hex;
     this.irisMaterial.albedoColor = Color3.FromHexString(hex);
-    this.irisMaterial.albedoColor = Color3.FromHexString(hex);
   }
 
   public setHairColor(hex: string): void {
@@ -432,8 +441,11 @@ export class CharacterAppearanceController {
 
   public setHairLengthScale(scale: number): void {
     this.state.hairLengthScale = scale;
+    const safeScale = Math.max(0.5, Math.min(1.8, Number.isFinite(scale) ? scale : 1));
     for (const mesh of this.hairMeshes) {
-      mesh.scaling.y = scale;
+      if (!mesh.name.includes("_hair_scalp")) {
+        mesh.scaling.y = safeScale;
+      }
     }
   }
 
@@ -441,41 +453,15 @@ export class CharacterAppearanceController {
     this.state.hairStyle = styleName;
     for (const mesh of this.hairMeshes) mesh.dispose();
     this.hairMeshes.length = 0;
-    if (!this.hairAnchor || styleName === "Raspado") return;
+    if (!this.hairAnchor) return;
 
-    // Fit the cap to the GLB's measured cranium (top ~= head-local y 0.145).
-    // The complete sphere has no sliced side flaps and sits behind the brow line.
-    const capHeight =
-      styleName === "Longo Solto" ? 0.15 :
-      styleName === "Médio Guerreiro" ? 0.14 : 0.13;
-    const cap = MeshBuilder.CreateSphere(
-      `sb_${this.bodyType}_hair_cap`,
-      { diameterX: 0.205, diameterY: capHeight, diameterZ: 0.18, segments: 32 },
-      this.scene
+    const generatedHair = buildProceduralHairCards(
+      this.scene,
+      this.hairAnchor,
+      styleName,
+      this.hairMaterial
     );
-    cap.position = new Vector3(0, 0.17, -0.005);
-    cap.material = this.hairMaterial;
-    cap.parent = this.hairAnchor;
-    cap.isPickable = false;
-    this.hairMeshes.push(cap);
-
-    // Medium/long rear locks remain behind the ears and outside the face plane.
-    if (styleName === "Médio Guerreiro" || styleName === "Longo Solto") {
-      const lockHeight = styleName === "Longo Solto" ? 0.22 : 0.14;
-      for (const side of [-1, 1] as const) {
-        const lock = MeshBuilder.CreateSphere(
-          `sb_${this.bodyType}_hair_back_lock_${side}`,
-          { diameterX: 0.045, diameterY: lockHeight, diameterZ: 0.052, segments: 20 },
-          this.scene
-        );
-        lock.position = new Vector3(side * 0.062, 0.015, -0.105);
-        lock.material = this.hairMaterial;
-        lock.parent = this.hairAnchor;
-        lock.isPickable = false;
-        this.hairMeshes.push(lock);
-      }
-    }
-
+    this.hairMeshes.push(...generatedHair);
     this.setHairLengthScale(this.state.hairLengthScale);
   }
 
