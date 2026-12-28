@@ -173,7 +173,21 @@ function auditGlbPerMesh(bodyType, fileName = `sb_humanoid_${bodyType}_base_01.g
   const idxAcc = gltf.accessors[bodyMesh.primitives[0].indices];
   const idxBv = gltf.bufferViews[idxAcc.bufferView];
   const idxOff = (idxBv.byteOffset ?? 0) + (idxAcc.byteOffset ?? 0);
-  const idxArr = new Uint16Array(bin.buffer, bin.byteOffset + idxOff, idxAcc.count);
+  const absoluteIndexOffset = bin.byteOffset + idxOff;
+  let idxArr;
+  switch (idxAcc.componentType) {
+    case 5121:
+      idxArr = new Uint8Array(bin.buffer, absoluteIndexOffset, idxAcc.count);
+      break;
+    case 5123:
+      idxArr = new Uint16Array(bin.buffer, absoluteIndexOffset, idxAcc.count);
+      break;
+    case 5125:
+      idxArr = new Uint32Array(bin.buffer, absoluteIndexOffset, idxAcc.count);
+      break;
+    default:
+      throw new Error(`${bodyType}: unsupported GLB index component type ${idxAcc.componentType}`);
+  }
   let flippedTris = 0;
   let maxEdgeM = 0;
   for (let t = 0; t < idxArr.length; t += 3) {
@@ -282,9 +296,9 @@ try {
   console.log("\n[test:character] Running independent per-mesh GLB morph & skeleton audit:");
   const assetsToAudit = [
     { bodyType: "male", fileName: "sb_humanoid_male_base_01.glb", label: "rollback/base" },
-    { bodyType: "male", fileName: "sb_humanoid_male_rebuilt_v1.glb", label: "active/rebuilt" },
-  ];
-  for (const asset of assetsToAudit) {
+    { bodyType: "male", fileName: "sb_humanoid_male_rebuilt_v1.glb", label: "previous/rebuilt-v1" },
+    { bodyType: "male", fileName: "sb_humanoid_male_rebuilt_v2.glb", label: "active/rebuilt-v2" },
+  ];  for (const asset of assetsToAudit) {
     const res = auditGlbPerMesh(asset.bodyType, asset.fileName);
     console.log(
       `  [PASS] ${asset.label} ${res.bodyType.toUpperCase()} GLB ${res.fileName}: verts=${res.verts}, h=${res.heightM.toFixed(2)}m, bones=${res.bones}/23, bodyMorphs=${res.bodyMorphs}/38 (minDelta=${res.bodyMinDeltaMm.toFixed(1)}mm), eyeMorphs=${res.eyeMorphs}/8 (minDelta=${res.eyeMinDeltaMm.toFixed(1)}mm), animClips=${res.animations}`
@@ -292,36 +306,55 @@ try {
   }
 
   console.log("\n[test:character] Auditing rebuilt PBR texture assets:");
-  const textureRoot = path.join(rootDir, "public", "assets", "characters", "base", "male", "textures");
-  for (const textureName of ["skin_albedo.png", "skin_normal.png", "skin_orm.png", "eye_iris_albedo.png"]) {
-    const texturePath = path.join(textureRoot, textureName);
-    if (!fs.existsSync(texturePath)) throw new Error(`Missing required character texture: ${texturePath}`);
-    const png = fs.readFileSync(texturePath);
-    if (png.length < 64 || png.toString("ascii", 1, 4) !== "PNG") {
-      throw new Error(`Invalid PNG texture header: ${texturePath}`);
+  const textureSets = [
+    { label: "rebuilt-v1", folder: "textures" },
+    { label: "rebuilt-v2", folder: "textures_v2" },
+  ];
+  for (const textureSet of textureSets) {
+    const textureRoot = path.join(
+      rootDir, "public", "assets", "characters", "base", "male", textureSet.folder
+    );
+    for (const textureName of ["skin_albedo.png", "skin_normal.png", "skin_orm.png", "eye_iris_albedo.png"]) {
+      const texturePath = path.join(textureRoot, textureName);
+      if (!fs.existsSync(texturePath)) throw new Error(`Missing ${textureSet.label} character texture: ${texturePath}`);
+      const png = fs.readFileSync(texturePath);
+      if (png.length < 64 || png.toString("ascii", 1, 4) !== "PNG") {
+        throw new Error(`Invalid PNG texture header: ${texturePath}`);
+      }
+      const width = png.readUInt32BE(16);
+      const height = png.readUInt32BE(20);
+      if (width < 256 || height < 256) {
+        throw new Error(`Character texture resolution too small: ${textureName} (${width}x${height})`);
+      }
+      console.log(`  [PASS] ${textureSet.label}/${textureName}: ${width}x${height}`);
     }
-    const width = png.readUInt32BE(16);
-    const height = png.readUInt32BE(20);
-    if (width < 256 || height < 256) {
-      throw new Error(`Character texture resolution too small: ${textureName} (${width}x${height})`);
-    }
-    console.log(`  [PASS] ${textureName}: ${width}x${height}`);
   }
 
-  const rebuiltManifestPath = path.join(
-    rootDir, "public", "assets", "characters", "base", "male", "rebuilt-v1-manifest.json"
-  );
-  const rebuiltManifest = JSON.parse(fs.readFileSync(rebuiltManifestPath, "utf8"));
-  if (
-    rebuiltManifest.file !== "sb_humanoid_male_rebuilt_v1.glb" ||
-    rebuiltManifest.skeletonId !== "sb_humanoid_shared_v1" ||
-    rebuiltManifest.boneCount !== EXPECTED_BONES.length ||
-    rebuiltManifest.bodyMorphTargets !== EXPECTED_BODY_MORPHS.length ||
-    rebuiltManifest.eyeMorphTargets !== EXPECTED_EYE_MORPHS.length
-  ) {
-    throw new Error("Rebuilt character manifest does not match the runtime rig/morph contract.");
+  const expectedManifests = [
+    { fileName: "rebuilt-v1-manifest.json", assetId: "sb_humanoid_male_rebuilt_v1", glb: "sb_humanoid_male_rebuilt_v1.glb", texturePrefix: "textures/" },
+    { fileName: "rebuilt-v2-manifest.json", assetId: "sb_humanoid_male_rebuilt_v2", glb: "sb_humanoid_male_rebuilt_v2.glb", texturePrefix: "textures_v2/" },
+  ];
+  for (const expected of expectedManifests) {
+    const manifestPath = path.join(
+      rootDir, "public", "assets", "characters", "base", "male", expected.fileName
+    );
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    if (
+      manifest.assetId !== expected.assetId ||
+      manifest.file !== expected.glb ||
+      manifest.skeletonId !== "sb_humanoid_shared_v1" ||
+      manifest.boneCount !== EXPECTED_BONES.length ||
+      manifest.maxInfluencesPerVertex !== 4 ||
+      manifest.bodyMorphTargets !== EXPECTED_BODY_MORPHS.length ||
+      manifest.eyeMorphTargets !== EXPECTED_EYE_MORPHS.length ||
+      !Array.isArray(manifest.textures) ||
+      manifest.textures.length !== 4 ||
+      manifest.textures.some((texture) => !texture.startsWith(expected.texturePrefix))
+    ) {
+      throw new Error(`${expected.fileName} does not match the GLB/runtime character contract.`);
+    }
+    console.log(`  [PASS] ${expected.fileName} matches the rig, morph and texture contract.`);
   }
-  console.log("  [PASS] rebuilt-v1-manifest.json matches the active 23-bone and morph-target contract.");
 } catch (err) {
   console.error("\n[test:character] ERROR:", err instanceof Error ? err.message : String(err));
   failed = true;
