@@ -14,6 +14,9 @@ export class GamepadInput {
   private moveY = 0;
   private lookX = 0;
   private lookY = 0;
+  private lookSensitivityX = 1;
+  private lookSensitivityY = 1;
+  private invertLookY = false;
   private readonly actionsDown = new Set<InputAction>();
 
   private readonly boundConnected: (e: GamepadEvent) => void;
@@ -71,8 +74,9 @@ export class GamepadInput {
 
     this.moveX = rawMoveX;
     this.moveY = rawMoveY;
-    this.lookX = rawLookX * this.bindings.lookSensitivity * deltaSec;
-    this.lookY = rawLookY * this.bindings.lookSensitivity * deltaSec;
+    this.lookX = rawLookX * this.bindings.lookSensitivity * this.lookSensitivityX * deltaSec;
+    const verticalSign = this.invertLookY ? -1 : 1;
+    this.lookY = rawLookY * this.bindings.lookSensitivity * this.lookSensitivityY * verticalSign * deltaSec;
 
     this.actionsDown.clear();
     let anyActive =
@@ -96,6 +100,17 @@ export class GamepadInput {
     if (Math.abs(value) < deadzone) return 0;
     const sign = Math.sign(value);
     return (sign * (Math.abs(value) - deadzone)) / (1 - deadzone);
+  }
+
+  public setLookSensitivity(x: number, y: number, invertY: boolean): void {
+    this.lookSensitivityX = Math.max(0.05, Math.min(5, x));
+    this.lookSensitivityY = Math.max(0.05, Math.min(5, y));
+    this.invertLookY = invertY;
+  }
+
+  public clearAll(): void {
+    this.resetState();
+    this.lastActivityMs = 0;
   }
 
   public getMoveAxes(): { x: number; y: number } {
