@@ -37,6 +37,7 @@ export const GameConfig = {
   },
   storage: {
     qualityKey: "sb_graphics_quality_v1",
+    userSettingsKey: "sb_user_settings_v1",
   },
   debug: {
     exposeWindowHandle: !isProd,
