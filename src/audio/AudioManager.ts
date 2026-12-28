@@ -8,6 +8,13 @@ export class AudioManager {
   private context: AudioContext | null = null;
   private readonly buses = new Map<AudioBus, GainNode>();
   private readonly buffers = new Map<string, AudioBuffer>();
+  private readonly busVolumes: Record<AudioBus, number> = {
+    master: 0.8,
+    music: 1.0,
+    sfx: 1.0,
+    ambient: 1.0,
+    ui: 1.0,
+  };
   private unlocked = false;
   private muted = false;
   private activeChimes = 0;
@@ -34,14 +41,14 @@ export class AudioManager {
     try {
       this.context = new AudioCtx();
       const master = this.context.createGain();
-      master.gain.value = 0.8;
+      master.gain.value = this.muted ? 0 : this.busVolumes.master;
       master.connect(this.context.destination);
       this.buses.set("master", master);
 
       const subBuses: Exclude<AudioBus, "master">[] = ["music", "sfx", "ambient", "ui"];
       for (const bus of subBuses) {
         const gain = this.context.createGain();
-        gain.gain.value = 1.0;
+        gain.gain.value = this.busVolumes[bus];
         gain.connect(master);
         this.buses.set(bus, gain);
       }
@@ -73,17 +80,23 @@ export class AudioManager {
   }
 
   public setBusVolume(bus: AudioBus, volume: number): void {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
+    this.busVolumes[bus] = clamped;
     const node = this.buses.get(bus);
     if (!node || !this.context) return;
-    const clamped = Math.max(0, Math.min(1, volume));
-    node.gain.setValueAtTime(clamped, this.context.currentTime);
+    const effective = bus === "master" && this.muted ? 0 : clamped;
+    node.gain.setValueAtTime(effective, this.context.currentTime);
+  }
+
+  public getBusVolume(bus: AudioBus): number {
+    return this.busVolumes[bus];
   }
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
     const master = this.buses.get("master");
     if (master && this.context) {
-      master.gain.setValueAtTime(muted ? 0 : 0.8, this.context.currentTime);
+      master.gain.setValueAtTime(muted ? 0 : this.busVolumes.master, this.context.currentTime);
     }
   }
 
@@ -132,9 +145,16 @@ export class AudioManager {
     if (
       !this.context ||
       this.muted ||
-      this.context.state !== "running" ||
       this.activeChimes >= GameConfig.stability.maxConcurrentChimes
     ) {
+      return;
+    }
+    if (this.context.state !== "running") {
+      void this.unlock().then(() => {
+        if (this.context && this.context.state === "running") {
+          this.playTestChime(frequencyHz);
+        }
+      });
       return;
     }
     const uiBus = this.buses.get("ui");
@@ -149,8 +169,8 @@ export class AudioManager {
     osc.frequency.setValueAtTime(frequencyHz, now);
     osc.frequency.exponentialRampToValueAtTime(frequencyHz * 1.25, now + 0.08);
 
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
 
     osc.connect(gain);
     gain.connect(uiBus);
@@ -160,7 +180,7 @@ export class AudioManager {
       gain.disconnect();
     };
     osc.start(now);
-    osc.stop(now + 0.15);
+    osc.stop(now + 0.17);
   }
 
   public suspend(): void {
