@@ -937,15 +937,6 @@ body,
 }
 
 
-/* Full-viewport touch camera zone; sits below the movable controls. */
-.mobile-look-zone {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: auto;
-  touch-action: none;
-}
-
 /* Runic Virtual Joystick */
 .mobile-joystick-zone {
   border-radius: 50%;
