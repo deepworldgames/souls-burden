@@ -1,0 +1,28 @@
+{
+  "id": "/souls-burden/",
+  "name": "Soul's Burden — Deepworld Games",
+  "short_name": "Soul's Burden",
+  "description": "Dark fantasy action RPG built on Babylon.js with WebGPU and WebGL 2 fallback.",
+  "start_url": "/souls-burden/",
+  "scope": "/souls-burden/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "/souls-burden/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/souls-burden/favicon.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon"
+    }
+  ]
+}

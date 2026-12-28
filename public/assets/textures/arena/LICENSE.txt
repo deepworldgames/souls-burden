@@ -1,0 +1,23 @@
+Soul's Burden — Arena PBR Texture Assets License
+Studio: Deepworld Games
+Module: 02A — Arena Terrain & Atmospheric Sky
+
+All texture maps in this directory (ancient_stone_*, compacted_earth_*, fine_sand_*,
+gravel_*, weathered_rock_*, arena_macro_*, arena_detail.webp, cloud_shadows.webp)
+are original studio-authored procedural PBR assets generated specifically for
+Deepworld Games — Soul's Burden.
+
+License: Original Project Asset / CC0 1.0 Universal (No third-party copyright restrictions).
+Channels:
+  *_albedo.webp     : sRGB Base Color / Albedo
+  *_normal.webp     : Linear Tangent-Space Normal Map
+  *_orm.webp        : Linear Packed PBR (R = Ambient Occlusion, G = Roughness, B = Metallic)
+  arena_detail.webp : Babylon.js DetailMap (R = Diffuse, G = NormalY, B = Roughness, A = NormalX)
+  cloud_shadows.webp: Seamless Cloud Shadow Transmittance Map (useLightmapAsShadowmap)
+
+Module 02B.4 — Environmental Polish & Destruction Additional Studio Assets:
+  weathering_cracks_decal.webp : RGBA Architectural & Ground Fracture / Impact Scar Decal
+  moss_lichen_patch.webp       : RGBA Damp Medieval Stone Moss & Lichen Weathering Decal
+  foliage_tuft_alpha.webp      : RGBA Alpha-Cutout Dry Battlefield Scrub Vegetation Tuft
+  ground_dust_mote.webp        : RGBA Soft Sunlit Airborne Dust & Ash Particle Sprite
+License: Original Project Asset / CC0 1.0 Universal (Deepworld Games).
