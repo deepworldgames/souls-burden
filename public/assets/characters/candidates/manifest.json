@@ -1,0 +1,31 @@
+{
+  "status": "integrated-active-in-base-with-v02d4-backup",
+  "male": {
+    "file": "male/male_body_base_mesh_highpoly.glb",
+    "integratedOutput": "../base/male/sb_humanoid_male_base_01.glb",
+    "legacyBackup": "../backup/v02d4/male/sb_humanoid_male_base_01.v02d4.glb",
+    "sourceVertices": 320630,
+    "sourceTriangles": 475650,
+    "optimizedVertices": 13392,
+    "optimizedTriangles": 27248,
+    "skeleton": true,
+    "morphTargets": 38,
+    "eyeMorphTargets": 8,
+    "license": "CC-BY-4.0",
+    "author": "Mandrake",
+    "source": "https://sketchfab.com/3d-models/male-body-base-mesh-highpoly-9311f4f8fa1a4fe4bb0027ff7e8fd795"
+  },
+  "female": {
+    "file": "female/female_base_mesh.glb",
+    "sourceFbx": "female/female_base_mesh.fbx",
+    "integratedOutput": "../base/female/sb_humanoid_female_base_01.glb",
+    "legacyBackup": "../backup/v02d4/female/sb_humanoid_female_base_01.v02d4.glb",
+    "vertices": 18614,
+    "triangles": 30000,
+    "skeleton": true,
+    "morphTargets": 38,
+    "eyeMorphTargets": 8,
+    "uvs": true,
+    "license": "PENDING_VERIFICATION \u2014 not declared in supplied archive; block public redistribution until cleared."
+  }
+}

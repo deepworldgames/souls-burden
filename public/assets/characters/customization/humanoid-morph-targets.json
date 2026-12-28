@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 2,
+  "module": "02D.4",
+  "skeletonId": "sb_humanoid_shared_v1",
+  "sliderRange": [
+    0.0,
+    1.0
+  ],
+  "neutralSliderValue": 0.5,
+  "influenceRange": [
+    -1.0,
+    1.0
+  ],
+  "totalTargets": 38,
+  "facialTargetCount": 21,
+  "bodyTargetCount": 17,
+  "eyeCoordinatedTargets": [
+    "face_eye_size",
+    "face_eye_spacing",
+    "face_eye_height",
+    "face_eye_tilt",
+    "face_brow_depth",
+    "body_height",
+    "body_torso_length",
+    "body_leg_length"
+  ],
+  "categories": [
+    {
+      "id": "head_face",
+      "label": "Cabeça e Rosto",
+      "domain": "face"
+    },
+    {
+      "id": "jaw_chin",
+      "label": "Mandíbula e Queixo",
+      "domain": "face"
+    },
+    {
+      "id": "eyes_brows",
+      "label": "Olhos e Sobrancelhas",
+      "domain": "face"
+    },
+    {
+      "id": "nose",
+      "label": "Nariz",
+      "domain": "face"
+    },
+    {
+      "id": "mouth_lips",
+      "label": "Boca e Lábios",
+      "domain": "face"
+    },
+    {
+      "id": "torso",
+      "label": "Tronco",
+      "domain": "body"
+    },
+    {
+      "id": "arms",
+      "label": "Braços",
+      "domain": "body"
+    },
+    {
+      "id": "legs",
+      "label": "Pernas",
+      "domain": "body"
+    },
+    {
+      "id": "proportions",
+      "label": "Proporções Gerais",
+      "domain": "body"
+    },
+    {
+      "id": "body_mass",
+      "label": "Massa Corporal",
+      "domain": "body"
+    }
+  ],
+  "targets": [
+    {
+      "id": "face_forehead_height",
+      "label": "Altura da Testa",
+      "category": "head_face",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_cheek_width",
+      "label": "Largura das Maçãs",
+      "category": "head_face",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_cheek_fullness",
+      "label": "Volume das Bochechas",
+      "category": "head_face",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_jaw_width",
+      "label": "Largura da Mandíbula",
+      "category": "jaw_chin",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_jaw_length",
+      "label": "Comprimento da Mandíbula",
+      "category": "jaw_chin",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_jaw_angle",
+      "label": "Ângulo da Mandíbula",
+      "category": "jaw_chin",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_chin_projection",
+      "label": "Projeção do Queixo",
+      "category": "jaw_chin",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_chin_width",
+      "label": "Largura do Queixo",
+      "category": "jaw_chin",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_eye_size",
+      "label": "Tamanho dos Olhos",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "face_eye_spacing",
+      "label": "Distância dos Olhos",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "face_eye_height",
+      "label": "Altura dos Olhos",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "face_eye_tilt",
+      "label": "Inclinação dos Olhos",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "face_brow_depth",
+      "label": "Profundidade da Sobrancelha",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "face_brow_height",
+      "label": "Altura da Sobrancelha",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_forehead_width",
+      "label": "Largura da Testa",
+      "category": "eyes_brows",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_nose_width",
+      "label": "Largura do Nariz",
+      "category": "nose",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_nose_length",
+      "label": "Comprimento do Nariz",
+      "category": "nose",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_nose_bridge",
+      "label": "Ponte Nasal",
+      "category": "nose",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_nose_tip",
+      "label": "Ponta do Nariz",
+      "category": "nose",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_lip_fullness",
+      "label": "Volume dos Lábios",
+      "category": "mouth_lips",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "face_mouth_width",
+      "label": "Largura da Boca",
+      "category": "mouth_lips",
+      "domain": "face",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_shoulder_width",
+      "label": "Largura dos Ombros",
+      "category": "torso",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_chest_depth",
+      "label": "Profundidade do Tórax",
+      "category": "torso",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_waist_width",
+      "label": "Largura da Cintura",
+      "category": "torso",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_abdomen_volume",
+      "label": "Volume Abdominal",
+      "category": "torso",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_arm_length",
+      "label": "Comprimento dos Braços",
+      "category": "arms",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_biceps_volume",
+      "label": "Volume dos Bíceps",
+      "category": "arms",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_forearm_width",
+      "label": "Espessura dos Antebraços",
+      "category": "arms",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_hip_width",
+      "label": "Largura do Quadril",
+      "category": "legs",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_glute_volume",
+      "label": "Volume dos Glúteos",
+      "category": "legs",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_thigh_width",
+      "label": "Largura das Coxas",
+      "category": "legs",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_calf_width",
+      "label": "Volume das Panturrilhas",
+      "category": "legs",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_leg_length",
+      "label": "Comprimento das Pernas",
+      "category": "legs",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "body_height",
+      "label": "Altura Total",
+      "category": "proportions",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "body_torso_length",
+      "label": "Comprimento do Tronco",
+      "category": "proportions",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": true
+    },
+    {
+      "id": "body_neck_width",
+      "label": "Largura do Pescoço",
+      "category": "proportions",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": false,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_muscle_mass",
+      "label": "Massa Muscular",
+      "category": "body_mass",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    },
+    {
+      "id": "body_fat_distribution",
+      "label": "Distribuição de Gordura",
+      "category": "body_mass",
+      "domain": "body",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "canonical02D1": true,
+      "eyeCoordinated": false
+    }
+  ]
+}
