@@ -17,6 +17,7 @@ import { RigTestScene } from "../scenes/RigTestScene";
 import { TestScene } from "../scenes/TestScene";
 import { HUDManager } from "../ui/HUDManager";
 import { MobileControls } from "../ui/MobileControls";
+import { UserSettingsManager, type UserSettings } from "../ui/UserSettings";
 import { BootDiagnostics } from "../utils/BootDiagnostics";
 import { Logger } from "../utils/Logger";
 import { PerformanceMonitor } from "../utils/PerformanceMonitor";
@@ -41,6 +42,7 @@ export class CoreEngine {
   public readonly scenes: SceneManager;
   public readonly performance: PerformanceMonitor;
   public readonly network: INetworkService;
+  public readonly settings: UserSettingsManager;
 
   public quality!: QualityManager;
   public postProcessing!: PostProcessingManager;
@@ -53,11 +55,20 @@ export class CoreEngine {
   private initialized = false;
   private nextLoadingTarget: SceneId = CoreEngine.resolveInitialSceneTarget();
   private readonly unsubscribers: Array<() => void> = [];
+  private readonly keyAbort = new AbortController();
 
   private static resolveInitialSceneTarget(): SceneId {
     if (typeof window === "undefined") return "arena";
     const param = new URLSearchParams(window.location.search).get("scene");
-    if (param === "locomotion-test" || param === "morph-test" || param === "rig-test" || param === "test" || param === "arena") return param;
+    if (
+      param === "locomotion-test" ||
+      param === "morph-test" ||
+      param === "rig-test" ||
+      param === "test" ||
+      param === "arena"
+    ) {
+      return param;
+    }
     return "arena";
   }
 
@@ -72,6 +83,25 @@ export class CoreEngine {
     this.scenes = new SceneManager(this.eventBus, this.assets);
     this.performance = new PerformanceMonitor();
     this.network = new LocalOfflineNetworkService();
+    this.settings = new UserSettingsManager();
+  }
+
+  private applyUserSettings(s: UserSettings): void {
+    this.input?.setCameraSensitivity(s.camera.sensitivityX, s.camera.sensitivityY, s.camera.invertY);
+    this.input?.setTouchDeadzone(s.controls.deadzone);
+    this.mobileControls?.applySettings(s);
+
+    this.audio.setMuted(s.audio.muted);
+    this.audio.setBusVolume("master", s.audio.master);
+    this.audio.setBusVolume("music", s.audio.music);
+    this.audio.setBusVolume("sfx", s.audio.sfx);
+    this.audio.setBusVolume("ambient", s.audio.ambient);
+    this.audio.setBusVolume("ui", s.audio.ui);
+
+    const active = this.scenes.getActiveScene();
+    if (active instanceof ArenaScene) {
+      active.setCameraSpeed(s.camera.freeMoveSpeed);
+    }
   }
 
   public async initialize(): Promise<void> {
@@ -89,16 +119,19 @@ export class CoreEngine {
     this.quality = new QualityManager(this.renderer, this.eventBus);
     this.postProcessing = new PostProcessingManager(caps);
 
-    this.input = new InputManager(this.renderer.getCanvas(), this.eventBus, caps.isMobile);
+    const activeCanvas = this.renderer.getCanvas();
+    this.input = new InputManager(activeCanvas, this.eventBus, caps.isMobile);
     this.mobileControls = new MobileControls(
       this.elements.mobileControlsRoot,
-      this.input.getTouchBridge()
+      activeCanvas,
+      this.input.getTouchBridge(),
+      this.settings,
+      caps.isMobile || caps.hasTouch
     );
-    this.mobileControls.setVisible(caps.isMobile);
 
     this.audio.initialize();
 
-    this.hud = new HUDManager(this.elements.hudRoot, this.eventBus, {
+    this.hud = new HUDManager(this.elements.hudRoot, this.eventBus, this.settings, {
       onSelectQuality: (profile) => {
         this.quality.setProfile(profile);
       },
@@ -114,37 +147,25 @@ export class CoreEngine {
       },
       onReloadScene: () => {
         const current = this.scenes.getActiveSceneId();
-        this.nextLoadingTarget = current === "test" || current === "rig-test" || current === "morph-test" || current === "locomotion-test" ? current : "arena";
+        this.nextLoadingTarget =
+          current === "test" ||
+          current === "rig-test" ||
+          current === "morph-test" ||
+          current === "locomotion-test"
+            ? current
+            : "arena";
         void this.scenes.transitionTo("loading");
       },
-      onSwitchScene: () => {
-        const current = this.scenes.getActiveSceneId();
-        this.nextLoadingTarget = current === "arena" ? "test" : "arena";
-        void this.scenes.transitionTo("loading");
-      },
-      onOpenRigTest: () => {
-        const current = this.scenes.getActiveSceneId();
-        this.nextLoadingTarget = current === "rig-test" ? "arena" : "rig-test";
-        void this.scenes.transitionTo("loading");
-      },
-      onOpenMorphTest: () => {
-        const current = this.scenes.getActiveSceneId();
-        this.nextLoadingTarget = current === "morph-test" ? "arena" : "morph-test";
-        void this.scenes.transitionTo("loading");
-      },
-      onOpenLocomotionTest: () => {
-        const current = this.scenes.getActiveSceneId();
-        this.nextLoadingTarget = current === "locomotion-test" ? "arena" : "locomotion-test";
+      onNavigateScene: (target) => {
+        this.nextLoadingTarget = target;
         void this.scenes.transitionTo("loading");
       },
       onToggleCharDiagnostics: () => {
         const active = this.scenes.getActiveScene();
         if (active instanceof ArenaScene) {
-          active.toggleCharacterDiagnostics();
+          return active.toggleCharacterDiagnostics();
         }
-      },
-      onToggleMobileControls: () => {
-        this.mobileControls.setVisible(!this.mobileControls.isVisible());
+        return false;
       },
       onResetCamera: () => {
         const active = this.scenes.getActiveScene();
@@ -176,7 +197,71 @@ export class CoreEngine {
           active.setCameraSpeed(speed);
         }
       },
+      onAudioVolumeChange: (bus, volume) => {
+        this.audio.setBusVolume(bus, volume);
+      },
+      onAudioMuteChange: (muted) => {
+        this.audio.setMuted(muted);
+      },
+      onTestAudioChime: () => {
+        this.audio.playTestChime(520);
+      },
+      onSettingsOpenChanged: (open) => {
+        if (open) {
+          this.mobileControls.setBlocked(true);
+          this.mobileControls.releaseAllPointers();
+          this.input.setGameplayBlocked(true);
+          this.loop.pause("settings");
+        } else {
+          if (this.mobileControls.isEditMode()) {
+            this.mobileControls.exitEditMode(false);
+          }
+          this.mobileControls.setBlocked(false);
+          this.input.setGameplayBlocked(false);
+          this.loop.resume("settings");
+        }
+      },
+      onEnterControlsLayoutEditor: () => {
+        this.mobileControls.setBlocked(true);
+        this.input.setGameplayBlocked(true);
+        this.loop.pause("settings");
+        this.mobileControls.enterEditMode((saved) => {
+          this.hud.restoreSettingsPanelAfterLayoutEdit();
+          if (saved) {
+            this.hud.showToast("Layout dos controles salvo.", "info");
+          }
+        });
+      },
     });
+
+    // Apply persisted user settings right away & subscribe to live edits
+    this.applyUserSettings(this.settings.get());
+    this.unsubscribers.push(
+      this.settings.subscribe((next) => this.applyUserSettings(next))
+    );
+
+    // Handle Escape key reliably even while paused or inside Settings/Layout Editor
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.code !== "Escape" || e.repeat) return;
+        if (this.mobileControls.isEditMode()) {
+          e.preventDefault();
+          this.mobileControls.exitEditMode(false);
+          return;
+        }
+        if (this.hud.isSettingsOpen()) {
+          e.preventDefault();
+          this.hud.closeSettings();
+          return;
+        }
+        if (this.loop.isUserPaused()) {
+          e.preventDefault();
+          this.loop.resume("user");
+        }
+      },
+      { signal: this.keyAbort.signal }
+    );
 
     this.hud.setCapabilitiesInfo(caps, renderInit.fallbackReason);
     const clamped = this.quality.getClampedResult();
@@ -184,8 +269,17 @@ export class CoreEngine {
     this.hud.setInputMode(this.input.getActiveMode());
 
     this.unsubscribers.push(
+      this.eventBus.on("scene:transitionComplete", ({ sceneId }) => {
+        if (sceneId === "arena") {
+          const active = this.scenes.getActiveScene();
+          if (active instanceof ArenaScene) {
+            active.setCameraSpeed(this.settings.get().camera.freeMoveSpeed);
+          }
+        }
+      }),
       this.eventBus.on("graphics:canvasReplaced", ({ canvas }) => {
         this.input?.rebindCanvas(canvas);
+        this.mobileControls?.rebindCanvas(canvas);
       }),
       this.eventBus.on("graphics:contextLost", () => {
         this.loop.pause("contextLoss");
@@ -198,22 +292,35 @@ export class CoreEngine {
           const recoveredEngine = this.renderer.getEngine();
           this.loop.rebindEngine(recoveredEngine);
           const resumeTarget = this.scenes.getActiveSceneId() ?? "arena";
-          this.nextLoadingTarget = resumeTarget === "test" || resumeTarget === "rig-test" || resumeTarget === "morph-test" || resumeTarget === "locomotion-test" ? resumeTarget : "arena";
+          this.nextLoadingTarget =
+            resumeTarget === "test" ||
+            resumeTarget === "rig-test" ||
+            resumeTarget === "morph-test" ||
+            resumeTarget === "locomotion-test"
+              ? resumeTarget
+              : "arena";
           void this.scenes
             .transitionTo("loading")
             .then(() => {
               this.loop.resume("contextRestored");
             })
             .catch((err) => {
-              Logger.fatal("CoreEngine", "Failed to reload active scene after graphics recovery.", err);
+              Logger.fatal(
+                "CoreEngine",
+                "Failed to reload active scene after graphics recovery.",
+                err
+              );
             });
         } else {
           this.postProcessing.rebuild();
           this.loop.resume("contextRestored");
         }
       }),
-      this.eventBus.on("game:paused", () => {
-        this.audio.suspend();
+      this.eventBus.on("game:paused", ({ reason }) => {
+        if (reason !== "settings") {
+          this.audio.suspend();
+        }
+        this.mobileControls.releaseAllPointers();
         this.input.clearTransientState();
       }),
       this.eventBus.on("game:resumed", () => {
@@ -227,7 +334,10 @@ export class CoreEngine {
     );
     this.diagnostics.beginStage("SCENE_REGISTRY");
     this.scenes.register("boot", () => new BootScene("boot", this));
-    this.scenes.register("loading", () => new LoadingScene("loading", this, this.nextLoadingTarget));
+    this.scenes.register(
+      "loading",
+      () => new LoadingScene("loading", this, this.nextLoadingTarget)
+    );
     this.scenes.register("arena", () => new ArenaScene("arena", this));
     this.scenes.register("test", () => new TestScene("test", this));
     this.scenes.register("rig-test", () => new RigTestScene("rig-test", this));
@@ -235,11 +345,18 @@ export class CoreEngine {
     this.scenes.register("locomotion-test", () => new LocomotionTestScene("locomotion-test", this));
 
     this.loop = new GameLoop(renderInit.engine, this.eventBus, {
+      onBeforeFrame: (deltaSec) => {
+        this.input.update(deltaSec);
+      },
       onFixedUpdate: (fixedDeltaSec) => {
-        this.scenes.fixedUpdate(fixedDeltaSec);
+        this.input.beginFixedStep();
+        try {
+          this.scenes.fixedUpdate(fixedDeltaSec);
+        } finally {
+          this.input.endFixedStep();
+        }
       },
       onUpdate: (deltaSec) => {
-        this.input.update(deltaSec);
         if (this.input.isActionJustPressed("pause")) {
           if (this.loop.isUserPaused()) this.loop.resume("user");
           else this.loop.pause("user");
@@ -256,7 +373,10 @@ export class CoreEngine {
       },
     });
 
-    this.diagnostics.passStage("SCENE_REGISTRY", "boot, loading, arena, test, rig-test, morph-test, locomotion-test registered");
+    this.diagnostics.passStage(
+      "SCENE_REGISTRY",
+      "boot, loading, arena, test, rig-test, morph-test, locomotion-test registered"
+    );
     this.initialized = true;
     Logger.info("CoreEngine", "All core engine subsystems initialized.");
   }
@@ -280,6 +400,7 @@ export class CoreEngine {
   }
 
   public dispose(): void {
+    this.keyAbort.abort();
     for (const unsub of this.unsubscribers) {
       unsub();
     }
