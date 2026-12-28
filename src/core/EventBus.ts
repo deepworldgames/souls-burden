@@ -48,10 +48,13 @@ export interface GameEventMap {
     reason: string;
   };
   "game:paused": {
-    reason: "user" | "visibility" | "contextLoss";
+    reason: "user" | "visibility" | "contextLoss" | "settings";
+  };
+  "settings:visibilityChanged": {
+    open: boolean;
   };
   "game:resumed": {
-    reason: "user" | "visibility" | "contextRestored";
+    reason: "user" | "visibility" | "contextRestored" | "settings";
   };
   "input:modeChanged": {
     mode: InputMode;
