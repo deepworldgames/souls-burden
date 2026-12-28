@@ -6,7 +6,6 @@
 
 [![TESTAR AGORA](https://img.shields.io/badge/TESTAR%20AGORA-JOGAR-2ea44f?style=for-the-badge)](https://deepworldgames.github.io/souls-burden/)
 
-[Acessar Soul's Burden](https://deepworldgames.github.io/souls-burden/)
 
 [![Engine](https://img.shields.io/badge/Engine-Babylon.js-8A2BE2)](https://www.babylonjs.com/)
 [![Linguagem](https://img.shields.io/badge/Linguagem-TypeScript-3178C6)](https://www.typescriptlang.org/)
