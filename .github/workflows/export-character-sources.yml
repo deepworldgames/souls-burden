@@ -1,0 +1,85 @@
+name: Export Soul's Burden Character Sources
+
+on:
+  push:
+    branches:
+      - ai/export-character-bundle-20261228
+
+permissions:
+  contents: read
+
+jobs:
+  package-character-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact branch snapshot
+        uses: actions/checkout@v4
+
+      - name: Assemble character-only source bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p character-bundle
+          cp -R src/characters character-bundle/src-characters
+          mkdir -p character-bundle/scenes
+          cp src/scenes/MorphTestScene.ts character-bundle/scenes/
+          cp src/scenes/RigTestScene.ts character-bundle/scenes/
+          cp src/scenes/ArenaScene.ts character-bundle/scenes/
+          mkdir -p character-bundle/support/core character-bundle/support/input character-bundle/support/physics character-bundle/support/environment character-bundle/support/utils character-bundle/support/rendering
+          cp src/core/AssetManager.ts src/core/GameConfig.ts character-bundle/support/core/
+          cp src/input/InputManager.ts character-bundle/support/input/
+          cp src/physics/PhysicsManager.ts character-bundle/support/physics/
+          cp src/environment/ArenaNavigation.ts character-bundle/support/environment/
+          cp src/utils/Logger.ts src/utils/ResourceTracker.ts character-bundle/support/utils/
+          cp src/rendering/GraphicsSettings.ts character-bundle/support/rendering/
+          mkdir -p character-bundle/assets
+          cp -R public/assets/characters character-bundle/assets/
+          mkdir -p character-bundle/validation
+          cp -R docs/validation/02D.8 character-bundle/validation/
+          cp -R docs/validation/02D.9 character-bundle/validation/
+          mkdir -p character-bundle/tests
+          cp scripts/character-regression.ts scripts/run-character-tests.mjs character-bundle/tests/
+          cp package.json tsconfig.json vite.config.ts character-bundle/
+          cat > character-bundle/GEMINI_HANDOFF.md <<'EOF'
+          # Soul's Burden — Character Systems Handoff
+
+          Source snapshot: main branch commit 23dbd7d0d7721cd53c504fedd85e13f802b61fa4 (2026-12-28).
+          Repository: https://github.com/deepworldgames/souls-burden
+
+          ## What is included
+          - All current TypeScript modules under src/characters.
+          - Character Creator, rig-test, and PvP Arena scene integration.
+          - Runtime support modules required to understand character loading, input, physics, arena spawn sampling, materials, and resource ownership.
+          - All current files under public/assets/characters, including active GLB, staged candidate GLB, manifests, morph data, and attribution/licensing notes.
+          - Character validation references from modules 02D.8 and 02D.9.
+          - Character regression test source and runner, plus TypeScript/Vite project config.
+
+          ## Important project constraints
+          - Keep the validated runtime asset contract stable: sb_humanoid_shared_v1, Y-up, +Z forward, meters, 23 required bones, maximum four normalized skin influences.
+          - The active male runtime model is public/assets/characters/base/male/sb_humanoid_male_base_01.glb.
+          - The candidate high-poly male mesh is staged, not runtime-integrated. Do not replace the active GLB until rigging, skinning, morphs, pose tests, and runtime validation all pass.
+          - The current repository snapshot exposes CharacterBodyType = "male". Do not claim a female runtime base is active.
+          - The active male base GLB has no embedded animation clips. Locomotion, blend-space, procedural pose, foot-placement, and character animation runtime logic live in TypeScript modules in src-characters.
+          - Preserve existing character controls, saved appearance/morph state, physics authority, and shared runtime appearance between Creator and PvP.
+          - Do not change gameplay systems outside the character domain unless necessary and explicitly explained.
+          - Do not fabricate file paths or assets. State clearly when a requested model, texture, animation clip, or rig does not exist in this snapshot.
+          - Keep original asset licenses and attribution with redistributed assets. See assets/characters/LICENSE-AND-ATTRIBUTION.md and related manifests.
+
+          ## Validation before proposing changes
+          Run:
+          - npm run test:character
+          - npm run typecheck
+          - npm run build
+
+          Provide a file-by-file change list, explain effects on the creator and PvP Arena, and report actual test output. Do not say a visual review passed without screenshots or in-engine evidence.
+          EOF
+          zip -qr soul-burden-character-sources.zip character-bundle
+          ls -lh soul-burden-character-sources.zip
+
+      - name: Upload source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-burden-character-sources
+          path: soul-burden-character-sources.zip
+          if-no-files-found: error
+          retention-days: 1
