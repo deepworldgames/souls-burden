@@ -29,12 +29,25 @@ const CONTROL_ICONS: Record<VirtualControlId, string> = {
   crouch: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-14 22l14 14 14-14-5-5-9 9-9-9-5 5z" fill="currentColor"/></svg>`,
 };
 
+function isAndroidOrIOSPlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+
+  const userAgent = navigator.userAgent ?? "";
+  const platform = navigator.platform ?? "";
+  const isAndroid = /Android/i.test(userAgent);
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(userAgent) ||
+    (platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  return isAndroid || isIOS;
+}
+
 export class MobileControls {
   private readonly root: HTMLElement;
   private canvas: HTMLCanvasElement;
   private readonly touchInput: TouchInput;
   private readonly settingsManager: UserSettingsManager;
-  private readonly isTouchDevice: boolean;
+  private readonly supportsMobilePlatform: boolean;
   private domAbort = new AbortController();
   private canvasAbort = new AbortController();
 
@@ -72,14 +85,13 @@ export class MobileControls {
     root: HTMLElement,
     canvas: HTMLCanvasElement,
     touchInput: TouchInput,
-    settingsManager: UserSettingsManager,
-    isTouchDevice: boolean
+    settingsManager: UserSettingsManager
   ) {
     this.root = root;
     this.canvas = canvas;
     this.touchInput = touchInput;
     this.settingsManager = settingsManager;
-    this.isTouchDevice = isTouchDevice;
+    this.supportsMobilePlatform = isAndroidOrIOSPlatform();
     this.currentSettings = settingsManager.get();
 
     this.buildDOM();
@@ -303,9 +315,8 @@ export class MobileControls {
    * so desktop mouse events on the canvas are NEVER blocked by an overlay div.
    */
   private onCanvasTouchDown(e: PointerEvent): void {
-    if (this.editMode || this.blocked) return;
+    if (!this.supportsMobilePlatform || this.editMode || this.blocked) return;
     if (e.pointerType !== "touch") return;
-    if (this.currentSettings.controls.visibility === "hidden" && !this.isTouchDevice) return;
 
     e.preventDefault();
 
@@ -495,8 +506,7 @@ export class MobileControls {
   public applySettings(settings: UserSettings): void {
     this.currentSettings = cloneUserSettings(settings);
     const vis = this.currentSettings.controls.visibility;
-    const shouldShow =
-      this.editMode || vis === "always" || (vis === "auto" && this.isTouchDevice);
+    const shouldShow = this.supportsMobilePlatform && (this.editMode || vis !== "hidden");
 
     this.setVisible(shouldShow);
     this.applyVisualLayout(this.editDraft ?? this.currentSettings);
@@ -549,6 +559,7 @@ export class MobileControls {
   // ---- Interactive On-Screen Layout Editor ----
 
   public enterEditMode(onExit?: (saved: boolean) => void): void {
+    if (!this.supportsMobilePlatform) return;
     this.releaseAllPointers();
     this.editMode = true;
     this.editDraft = this.settingsManager.get();
@@ -623,9 +634,10 @@ export class MobileControls {
   }
 
   public setVisible(visible: boolean): void {
-    this.visible = visible;
-    this.root.classList.toggle("hidden", !visible);
-    if (!visible) {
+    const shouldBeVisible = visible && this.supportsMobilePlatform;
+    this.visible = shouldBeVisible;
+    this.root.classList.toggle("hidden", !shouldBeVisible);
+    if (!shouldBeVisible) {
       this.releaseAllPointers();
     }
   }
