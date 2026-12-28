@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="%BASE_URL%favicon.ico" />
+    <link rel="manifest" href="%BASE_URL%manifest.json" />
+    <title>Soul's Burden — Collision, Optimization & PvP Validation (Module 02B.5)</title>
+  </head>
+  <body>
+    <div id="app" role="application" aria-label="Soul's Burden Engine Viewport">
+      <canvas id="render-canvas" tabindex="0"></canvas>
+
+      <div id="loading-overlay" class="overlay hidden" aria-live="polite">
+        <div class="loading-card">
+          <div class="studio-tag">DEEPWORLD GAMES</div>
+          <h1 class="game-title">SOUL&rsquo;S BURDEN</h1>
+          <div class="module-tag">MODULE 02B.5 // COLLISION, OPTIMIZATION &amp; PVP VALIDATION</div>
+          <div class="progress-track">
+            <div id="loading-progress-fill" class="progress-fill"></div>
+          </div>
+          <div id="loading-status-text" class="loading-status">Initializing engine...</div>
+        </div>
+      </div>
+
+      <div id="hud-root"></div>
+      <div id="mobile-controls-root"></div>
+
+      <div id="orientation-hint" class="orientation-hint hidden" role="status">
+        <div class="orientation-card">
+          <div class="orientation-icon">&#x21BB;</div>
+          <div class="orientation-title">Landscape Recommended (16:9)</div>
+          <p class="orientation-desc">
+            Soul&rsquo;s Burden is designed for landscape play. Rotate your device for the optimal layout, or dismiss to continue.
+          </p>
+          <button id="dismiss-orientation-btn" type="button" class="sb-btn">Continue Anyway</button>
+        </div>
+      </div>
+
+      <div id="fatal-error-overlay" class="overlay fatal hidden" role="alert">
+        <div class="fatal-card">
+          <h2>Engine Initialization Error</h2>
+          <p id="fatal-error-message"></p>
+          <pre id="fatal-error-details"></pre>
+          <button id="fatal-reload-btn" type="button" class="sb-btn sb-btn-primary">Reload Engine</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
