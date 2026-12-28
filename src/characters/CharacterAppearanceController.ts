@@ -5,7 +5,7 @@ import {
   TransformNode,
   Vector3,
   type AbstractMesh,
-  type Mesh,
+  Mesh,
   type Scene,
   type Skeleton,
 } from "@babylonjs/core";
