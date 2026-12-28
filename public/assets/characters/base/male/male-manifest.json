@@ -1,0 +1,64 @@
+{
+  "assetId": "sb_humanoid_male_base_01",
+  "bodyType": "male",
+  "file": "male.glb",
+  "format": "glTF 2.0 binary (GLB)",
+  "unitHeightMeters": 1.8,
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "units": "meters"
+  },
+  "pose": "A-pose",
+  "skeletonId": "sb_humanoid_shared_v1",
+  "boneCount": 23,
+  "activeDeformingBones": 22,
+  "maxInfluencesPerVertex": 4,
+  "bodyMorphTargets": 38,
+  "eyeMorphTargets": 8,
+  "meshes": [
+    {
+      "name": "sb_body_mesh",
+      "vertices": 48588,
+      "triangles": 83546,
+      "skinned": true,
+      "morphTargets": 38
+    },
+    {
+      "name": "sb_eyes_mesh",
+      "vertices": 330,
+      "triangles": 560,
+      "skinned": true,
+      "morphTargets": 8
+    }
+  ],
+  "textures": [
+    {
+      "file": "textures/skin_albedo.png",
+      "width": 3584,
+      "height": 3584,
+      "role": "albedo"
+    },
+    {
+      "file": "textures/skin_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "role": "normal"
+    },
+    {
+      "file": "textures/skin_orm.png",
+      "width": 2048,
+      "height": 2048,
+      "role": "occlusion-roughness-metallic"
+    },
+    {
+      "file": "textures/eye_iris_albedo.png",
+      "width": 512,
+      "height": 512,
+      "role": "eye-iris"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "attribution": "Mandrake — Male body base mesh (highpoly), https://sketchfab.com/3d-models/male-body-base-mesh-highpoly-9311f4f8fa1a4fe4bb0027ff7e8fd795. Retopology, rigging, skinning and morph targets by DeepWorld Games.",
+  "status": "active-production"
+}
