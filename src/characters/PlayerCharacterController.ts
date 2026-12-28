@@ -36,6 +36,7 @@ import {
   type CharacterModelLoadResult,
 } from "./CharacterModelLoader";
 import { CharacterMorphController } from "./CharacterMorphController";
+import { CharacterAppearanceController } from "./CharacterAppearanceController";
 import type { HumanoidMorphTargetId } from "./CharacterMorphProfile";
 import {
   CharacterPhysicalMotionTracker,
@@ -228,6 +229,7 @@ export class PlayerCharacterController {
   private modelLoader: CharacterModelLoader | null = null;
   private loadResult: CharacterModelLoadResult | null = null;
   private morphController: CharacterMorphController | null = null;
+  private appearanceController: CharacterAppearanceController | null = null;
   private animationController: CharacterAnimationController | null = null;
   private activeBodyType: CharacterBodyType = "male";
   private savedMorphState: Record<HumanoidMorphTargetId, number> | null = null;
@@ -417,7 +419,27 @@ export class PlayerCharacterController {
       this.morphController = new CharacterMorphController(bodyType, result.meshes);
       if (this.savedMorphState) {
         this.morphController.applyValues(this.savedMorphState);
+      } else {
+        const storedMorphs = CharacterAppearanceController.loadMorphsFromStorage();
+        if (storedMorphs) this.morphController.applyValues(storedMorphs);
       }
+
+      const isMobilePlatform =
+        typeof navigator !== "undefined" &&
+        (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+      this.appearanceController = new CharacterAppearanceController(
+        this.scene,
+        bodyType,
+        result.bodyMesh,
+        result.eyeMesh,
+        result.skeleton,
+        {
+          isMobile: isMobilePlatform,
+          ...(CharacterAppearanceController.loadFromStorage() ?? {}),
+        }
+      );
+      this.appearanceController.applyMorphValues(this.morphController.exportState());
 
       this.animationController = new CharacterAnimationController(
         result.skeleton,
@@ -982,6 +1004,10 @@ export class PlayerCharacterController {
     return this.morphController;
   }
 
+  public getAppearanceController(): CharacterAppearanceController | null {
+    return this.appearanceController;
+  }
+
   public applyMorphValues(values: Partial<Record<HumanoidMorphTargetId, number>>): boolean {
     if (!this.morphController) return false;
     this.morphController.applyValues(values);
@@ -1113,6 +1139,8 @@ export class PlayerCharacterController {
     this.animationController = null;
     this.morphController?.dispose();
     this.morphController = null;
+    this.appearanceController?.dispose();
+    this.appearanceController = null;
     this.modelLoader?.detachAll();
     this.loadResult = null;
     this.glbActive = false;
