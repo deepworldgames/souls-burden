@@ -200,6 +200,7 @@ export class MorphTestScene extends BaseScene {
       } catch {
         // Ignore storage errors
       }
+      appearanceController.applyMorphValues(morphController.exportState());
 
       const morphAudit = CharacterMorphTester.audit(morphController, loadResult.meshes);
       const rigTester = loadResult.skeleton ? new CharacterRigTester(loadResult.skeleton) : null;
@@ -401,6 +402,7 @@ export class MorphTestScene extends BaseScene {
         const presetId = btn.dataset.preset as CharacterMorphPresetId | undefined;
         if (!presetId || !this.character) return;
         this.character.morphController.applyPreset(presetId);
+        this.character.appearanceController.applyMorphValues(this.character.morphController.exportState());
         this.refreshControlRows();
       }, { signal });
     });
@@ -411,6 +413,9 @@ export class MorphTestScene extends BaseScene {
 
     panel.querySelector<HTMLButtonElement>('[data-action="random"]')?.addEventListener("click", () => {
       this.character?.morphController.randomize(1);
+      if (this.character) {
+        this.character.appearanceController.applyMorphValues(this.character.morphController.exportState());
+      }
       this.refreshControlRows();
     }, { signal });
 
@@ -427,6 +432,9 @@ export class MorphTestScene extends BaseScene {
         hairLengthScale: 1.0,
         eyebrowThickness: 1.0,
       });
+      if (this.character) {
+        this.character.appearanceController.applyMorphValues(this.character.morphController.exportState());
+      }
       this.refreshControlRows();
     }, { signal });
 
@@ -484,6 +492,7 @@ export class MorphTestScene extends BaseScene {
           const next = Number(input.value);
           valEl.textContent = next.toFixed(2);
           morphController.setValue(ctrl.morphId, next);
+          appearanceController.applyMorphValues(morphController.exportState());
         });
         row.appendChild(header);
         row.appendChild(input);
