@@ -1,0 +1,16 @@
+{
+  "assetId": "sb_humanoid_male_rebuilt_v2",
+  "baseSource": "sb_humanoid_male_base_01.glb",
+  "file": "sb_humanoid_male_rebuilt_v2.glb",
+  "skeletonId": "sb_humanoid_shared_v1",
+  "boneCount": 23,
+  "maxInfluencesPerVertex": 4,
+  "bodyMorphTargets": 38,
+  "eyeMorphTargets": 8,
+  "textures": [
+    "textures_v2/skin_albedo.png",
+    "textures_v2/skin_normal.png",
+    "textures_v2/skin_orm.png",
+    "textures_v2/eye_iris_albedo.png"
+  ]
+}
