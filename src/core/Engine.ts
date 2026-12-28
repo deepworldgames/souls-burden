@@ -125,8 +125,7 @@ export class CoreEngine {
       this.elements.mobileControlsRoot,
       activeCanvas,
       this.input.getTouchBridge(),
-      this.settings,
-      caps.isMobile || caps.hasTouch
+      this.settings
     );
 
     this.audio.initialize();
