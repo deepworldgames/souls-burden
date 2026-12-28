@@ -221,13 +221,13 @@ export class CharacterAppearanceController {
     this.browMeshL = this.createEllipsoid(
       `sb_${this.bodyType}_brow_l`,
       { x: 0.033, y: 0.004, z: 0.004 },
-      { x: -0.034, y: 0.116, z: 0.095 },
+      { x: -0.034, y: 0.116, z: 0.102 },
       this.eyebrowMaterial
     );
     this.browMeshR = this.createEllipsoid(
       `sb_${this.bodyType}_brow_r`,
       { x: 0.033, y: 0.004, z: 0.004 },
-      { x: 0.034, y: 0.116, z: 0.095 },
+      { x: 0.034, y: 0.116, z: 0.102 },
       this.eyebrowMaterial
     );
 
