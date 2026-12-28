@@ -67,6 +67,7 @@ export class CharacterAppearanceController {
   private readonly hairMeshes: Mesh[] = [];
   private readonly faceMeshes: Mesh[] = [];
   private readonly eyeSets: EyeGeometrySet[] = [];
+  private readonly eyelidMeshes: Mesh[] = [];
 
   private browMeshL: Mesh | null = null;
   private browMeshR: Mesh | null = null;
@@ -163,105 +164,138 @@ export class CharacterAppearanceController {
   }
 
   private createFacialGeometry(): void {
-    // Eyes: clear sclera, colored iris, pupil and catchlight, all as real 3D geometry.
+    // Keep the eyeballs shallow and embedded in the face instead of using
+    // protruding spheres. Skin-colored upper/lower lid curves visually seat them.
     for (const side of [-1, 1] as const) {
       const eyeX = side * 0.034;
+      const eyeY = 0.061;
       const white = this.createEllipsoid(
         `sb_${this.bodyType}_eye_white_${side}`,
-        { x: 0.034, y: 0.020, z: 0.014 },
-        { x: eyeX, y: 0.061, z: 0.108 },
+        { x: 0.030, y: 0.016, z: 0.008 },
+        { x: eyeX, y: eyeY, z: 0.086 },
         this.scleraMaterial
       );
       const iris = this.createEllipsoid(
         `sb_${this.bodyType}_eye_iris_${side}`,
-        { x: 0.012, y: 0.012, z: 0.004 },
-        { x: eyeX, y: 0.061, z: 0.120 },
+        { x: 0.010, y: 0.010, z: 0.0028 },
+        { x: eyeX, y: eyeY, z: 0.092 },
         this.irisMaterial
       );
       const pupil = this.createEllipsoid(
         `sb_${this.bodyType}_eye_pupil_${side}`,
-        { x: 0.0062, y: 0.0072, z: 0.0024 },
-        { x: eyeX, y: 0.061, z: 0.123 },
+        { x: 0.0048, y: 0.0062, z: 0.0014 },
+        { x: eyeX, y: eyeY, z: 0.094 },
         this.pupilMaterial
       );
       const highlight = this.createEllipsoid(
         `sb_${this.bodyType}_eye_glint_${side}`,
-        { x: 0.0028, y: 0.0028, z: 0.0015 },
-        { x: eyeX - side * 0.0022, y: 0.064, z: 0.125 },
+        { x: 0.0022, y: 0.0022, z: 0.001 },
+        { x: eyeX - side * 0.002, y: eyeY + 0.0025, z: 0.095 },
         this.eyeHighlightMaterial
       );
       this.eyeSets.push({ side, white, iris, pupil, highlight });
+
+      const upperPath = [
+        new Vector3(eyeX - 0.018, eyeY, 0.091),
+        new Vector3(eyeX - 0.010, eyeY + 0.007, 0.092),
+        new Vector3(eyeX, eyeY + 0.009, 0.093),
+        new Vector3(eyeX + 0.010, eyeY + 0.007, 0.092),
+        new Vector3(eyeX + 0.018, eyeY, 0.091),
+      ];
+      const lowerPath = [
+        new Vector3(eyeX - 0.018, eyeY, 0.091),
+        new Vector3(eyeX - 0.010, eyeY - 0.006, 0.092),
+        new Vector3(eyeX, eyeY - 0.008, 0.093),
+        new Vector3(eyeX + 0.010, eyeY - 0.006, 0.092),
+        new Vector3(eyeX + 0.018, eyeY, 0.091),
+      ];
+      for (const [label, path] of [["upper", upperPath], ["lower", lowerPath]] as const) {
+        const lid = MeshBuilder.CreateTube(
+          `sb_${this.bodyType}_eyelid_${label}_${side}`,
+          { path, radius: 0.002, tessellation: 8, cap: Mesh.CAP_ALL },
+          this.scene
+        );
+        lid.material = this.skinMaterial;
+        lid.parent = this.hairAnchor;
+        lid.isPickable = false;
+        this.eyelidMeshes.push(lid);
+      }
     }
 
-    // Soft raised brows replace the old flat rectangular blocks.
+    // Subtle, tapered eyebrows close to the brow ridge.
     this.browMeshL = this.createEllipsoid(
       `sb_${this.bodyType}_brow_l`,
-      { x: 0.037, y: 0.007, z: 0.009 },
-      { x: -0.034, y: 0.086, z: 0.104 },
+      { x: 0.034, y: 0.0045, z: 0.0045 },
+      { x: -0.034, y: 0.080, z: 0.094 },
       this.eyebrowMaterial
     );
     this.browMeshR = this.createEllipsoid(
       `sb_${this.bodyType}_brow_r`,
-      { x: 0.037, y: 0.007, z: 0.009 },
-      { x: 0.034, y: 0.086, z: 0.104 },
+      { x: 0.034, y: 0.0045, z: 0.0045 },
+      { x: 0.034, y: 0.080, z: 0.094 },
       this.eyebrowMaterial
     );
 
-    // Nose bridge, tip and subtle nostrils.
-    this.noseBridge = this.createEllipsoid(
+    // A short bridge and a compact tip overlap, forming one connected nose.
+    this.noseBridge = MeshBuilder.CreateCylinder(
       `sb_${this.bodyType}_nose_bridge`,
-      { x: 0.019, y: 0.052, z: 0.025 },
-      { x: 0, y: 0.022, z: 0.112 },
-      this.skinMaterial
+      { height: 0.048, diameterTop: 0.010, diameterBottom: 0.019, tessellation: 20 },
+      this.scene
     );
+    this.noseBridge.position.set(0, 0.037, 0.086);
+    this.noseBridge.material = this.skinMaterial;
+    this.noseBridge.parent = this.hairAnchor;
+    this.noseBridge.isPickable = false;
+    this.faceMeshes.push(this.noseBridge);
+
     this.noseTip = this.createEllipsoid(
       `sb_${this.bodyType}_nose_tip`,
-      { x: 0.028, y: 0.020, z: 0.027 },
-      { x: 0, y: -0.006, z: 0.128 },
+      { x: 0.022, y: 0.015, z: 0.015 },
+      { x: 0, y: 0.011, z: 0.098 },
       this.skinMaterial
     );
     for (const side of [-1, 1] as const) {
       const nostril = this.createEllipsoid(
         `sb_${this.bodyType}_nostril_${side}`,
-        { x: 0.006, y: 0.0032, z: 0.0028 },
-        { x: side * 0.009, y: -0.016, z: 0.139 },
+        { x: 0.0038, y: 0.002, z: 0.0012 },
+        { x: side * 0.007, y: 0.001, z: 0.106 },
         this.mouthMaterial
       );
       this.nostrilMeshes.push(nostril);
     }
 
-    // Mouth opening and separate upper/lower lips.
+    // Mouth parts overlap in the lower face; no detached lips below the chin.
     this.mouthLine = this.createEllipsoid(
       `sb_${this.bodyType}_mouth_opening`,
-      { x: 0.041, y: 0.004, z: 0.004 },
-      { x: 0, y: -0.050, z: 0.116 },
+      { x: 0.034, y: 0.0022, z: 0.0018 },
+      { x: 0, y: -0.004, z: 0.092 },
       this.mouthMaterial
     );
     this.upperLip = this.createEllipsoid(
       `sb_${this.bodyType}_upper_lip`,
-      { x: 0.043, y: 0.008, z: 0.007 },
-      { x: 0, y: -0.047, z: 0.119 },
+      { x: 0.036, y: 0.0045, z: 0.0035 },
+      { x: 0, y: 0.000, z: 0.095 },
       this.lipMaterial
     );
     this.lowerLip = this.createEllipsoid(
       `sb_${this.bodyType}_lower_lip`,
-      { x: 0.039, y: 0.009, z: 0.007 },
-      { x: 0, y: -0.058, z: 0.118 },
+      { x: 0.033, y: 0.0045, z: 0.0035 },
+      { x: 0, y: -0.007, z: 0.094 },
       this.lipMaterial
     );
 
-    // Outer ears and recessed inner ear detail, kept clear of the cheeks.
+    // Ears sit close to the skull sides and are flattened into the head surface.
     for (const side of [-1, 1] as const) {
       this.createEllipsoid(
         `sb_${this.bodyType}_ear_outer_${side}`,
-        { x: 0.029, y: 0.050, z: 0.023 },
-        { x: side * 0.098, y: 0.026, z: 0.002 },
+        { x: 0.020, y: 0.038, z: 0.012 },
+        { x: side * 0.084, y: 0.044, z: -0.004 },
         this.skinMaterial
       );
       this.createEllipsoid(
         `sb_${this.bodyType}_ear_inner_${side}`,
-        { x: 0.010, y: 0.027, z: 0.005 },
-        { x: side * 0.101, y: 0.026, z: 0.015 },
+        { x: 0.006, y: 0.020, z: 0.002 },
+        { x: side * 0.085, y: 0.044, z: 0.004 },
         this.earInnerMaterial
       );
     }
@@ -336,7 +370,7 @@ export class CharacterAppearanceController {
       this.lowerLip.scaling.y = lipFullness;
     }
 
-    const browY = 0.086 + (clamp01(values.face_brow_height) - 0.5) * 0.018;
+    const browY = 0.080 + (clamp01(values.face_brow_height) - 0.5) * 0.014;
     if (this.browMeshL) this.browMeshL.position.y = browY;
     if (this.browMeshR) this.browMeshR.position.y = browY;
   }
@@ -417,28 +451,33 @@ export class CharacterAppearanceController {
     this.hairMeshes.length = 0;
     if (!this.hairAnchor || styleName === "Raspado") return;
 
-    // A shallow top-only cap keeps the brow, eyes, nose and ears unobstructed.
+    // A complete, softly flattened scalp cap replaces the sliced sphere that
+    // produced the two horn-like side flaps in the previous version.
+    const capHeight =
+      styleName === "Longo Solto" ? 0.19 :
+      styleName === "Médio Guerreiro" ? 0.175 : 0.16;
     const cap = MeshBuilder.CreateSphere(
       `sb_${this.bodyType}_hair_cap`,
-      { diameterX: 0.215, diameterY: 0.12, diameterZ: 0.20, slice: 0.52, segments: 28 },
+      { diameterX: 0.195, diameterY: capHeight, diameterZ: 0.18, segments: 32 },
       this.scene
     );
-    cap.position = new Vector3(0, 0.132, -0.028);
+    cap.position = new Vector3(0, 0.22, -0.055);
     cap.material = this.hairMaterial;
     cap.parent = this.hairAnchor;
     cap.isPickable = false;
     this.hairMeshes.push(cap);
 
-    // Medium and long styles add volume behind the skull, never across the face.
+    // Longer cuts are extended behind the skull, not across the forehead,
+    // temples, eyes or ears.
     if (styleName === "Médio Guerreiro" || styleName === "Longo Solto") {
-      const lockHeight = styleName === "Longo Solto" ? 0.235 : 0.145;
+      const lockHeight = styleName === "Longo Solto" ? 0.22 : 0.15;
       for (const side of [-1, 1] as const) {
         const lock = MeshBuilder.CreateSphere(
           `sb_${this.bodyType}_hair_back_lock_${side}`,
-          { diameterX: 0.060, diameterY: lockHeight, diameterZ: 0.075, segments: 20 },
+          { diameterX: 0.046, diameterY: lockHeight, diameterZ: 0.052, segments: 20 },
           this.scene
         );
-        lock.position = new Vector3(side * 0.066, 0.025 - (lockHeight - 0.145) * 0.34, -0.070);
+        lock.position = new Vector3(side * 0.060, 0.015, -0.112);
         lock.material = this.hairMaterial;
         lock.parent = this.hairAnchor;
         lock.isPickable = false;
@@ -452,8 +491,10 @@ export class CharacterAppearanceController {
   public dispose(): void {
     for (const mesh of this.hairMeshes) mesh.dispose();
     for (const mesh of this.faceMeshes) mesh.dispose();
+    for (const mesh of this.eyelidMeshes) mesh.dispose();
     this.hairMeshes.length = 0;
     this.faceMeshes.length = 0;
+    this.eyelidMeshes.length = 0;
     this.eyeSets.length = 0;
     this.hairAnchor?.dispose();
     this.skinMaterial.dispose();
