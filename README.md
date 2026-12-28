@@ -12,7 +12,7 @@
 [![Renderização](https://img.shields.io/badge/Renderização-WebGPU%20%7C%20WebGL%202-5B8CFF)](#tecnologia)
 [![Plataformas](https://img.shields.io/badge/Plataformas-PC%20%7C%20Mobile-444444)](#plataformas-e-controles)
 
-**Soul's Burden** é um RPG de ação 3D em terceira pessoa, ambientado em um universo de fantasia sombria. O jogo combina combates corpo a corpo desafiadores, progressão de personagem, ruínas misteriosas, masmorras, chefes e PvP competitivo. Sua direção de combate busca inspiração no estilo deliberado e baseado em precisão e tempo de *Dark Souls III*, enquanto o projeto desenvolve seu próprio mundo, sistemas e identidade.
+**Soul's Burden** é um RPG de ação 3D em terceira pessoa, ambientado em um universo de fantasia sombria. O jogo combina combates corpo a corpo desafiadores, progressão de personagem, ruínas misteriosas, masmorras, chefes e PvP competitivo. 
 
 > Entre no coliseu esquecido. Enfrente o duelo. Sobreviva sob o olhar de mil almas.
 
