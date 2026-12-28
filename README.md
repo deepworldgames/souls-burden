@@ -250,4 +250,4 @@ npm run preview -- --host 0.0.0.0
 
 ---
 
-*Soul's Burden is an independent project developed by Deepworld Games. Dark fantasy, RPG and Soulslike inspirations are used as creative references; Soul's Burden is its own project and is not affiliated with or endorsed by the creators of those works.*
+*Soul's Burden is an independent project developed by Deepworld Games.
