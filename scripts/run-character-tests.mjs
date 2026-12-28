@@ -295,9 +295,7 @@ try {
 
   console.log("\n[test:character] Running independent per-mesh GLB morph & skeleton audit:");
   const assetsToAudit = [
-    { bodyType: "male", fileName: "sb_humanoid_male_base_01.glb", label: "rollback/base" },
-    { bodyType: "male", fileName: "sb_humanoid_male_rebuilt_v1.glb", label: "previous/rebuilt-v1" },
-    { bodyType: "male", fileName: "sb_humanoid_male_rebuilt_v2.glb", label: "active/rebuilt-v2" },
+    { bodyType: "male", fileName: "male.glb", label: "active/definitive" },
   ];  for (const asset of assetsToAudit) {
     const res = auditGlbPerMesh(asset.bodyType, asset.fileName);
     console.log(
@@ -307,8 +305,7 @@ try {
 
   console.log("\n[test:character] Auditing rebuilt PBR texture assets:");
   const textureSets = [
-    { label: "rebuilt-v1", folder: "textures" },
-    { label: "rebuilt-v2", folder: "textures_v2" },
+    { label: "definitive-male", folder: "textures" },
   ];
   for (const textureSet of textureSets) {
     const textureRoot = path.join(
@@ -331,8 +328,7 @@ try {
   }
 
   const expectedManifests = [
-    { fileName: "rebuilt-v1-manifest.json", assetId: "sb_humanoid_male_rebuilt_v1", glb: "sb_humanoid_male_rebuilt_v1.glb", texturePrefix: "textures/" },
-    { fileName: "rebuilt-v2-manifest.json", assetId: "sb_humanoid_male_rebuilt_v2", glb: "sb_humanoid_male_rebuilt_v2.glb", texturePrefix: "textures_v2/" },
+    { fileName: "male-manifest.json", assetId: "sb_humanoid_male_base_01", glb: "male.glb", texturePrefix: "textures/" },
   ];
   for (const expected of expectedManifests) {
     const manifestPath = path.join(
