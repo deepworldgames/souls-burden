@@ -295,7 +295,7 @@ try {
 
   console.log("\n[test:character] Running independent per-mesh GLB morph & skeleton audit:");
   const assetsToAudit = [
-    { bodyType: "male", fileName: "male.glb", label: "active/definitive" },
+    { bodyType: "male", fileName: "sb_humanoid_male_rebuilt_v4.glb", label: "active/male" },
   ];  for (const asset of assetsToAudit) {
     const res = auditGlbPerMesh(asset.bodyType, asset.fileName);
     console.log(
@@ -305,7 +305,7 @@ try {
 
   console.log("\n[test:character] Auditing rebuilt PBR texture assets:");
   const textureSets = [
-    { label: "definitive-male", folder: "textures" },
+    { label: "active-male", folder: "textures_v4" },
   ];
   for (const textureSet of textureSets) {
     const textureRoot = path.join(
@@ -328,7 +328,7 @@ try {
   }
 
   const expectedManifests = [
-    { fileName: "male-manifest.json", assetId: "sb_humanoid_male_base_01", glb: "male.glb", texturePrefix: "textures/" },
+    { fileName: "male-manifest.json", assetId: "sb_humanoid_male_rebuilt_v4", glb: "sb_humanoid_male_rebuilt_v4.glb", texturePrefix: "textures_v4/" },
   ];
   for (const expected of expectedManifests) {
     const manifestPath = path.join(
@@ -345,7 +345,7 @@ try {
       manifest.eyeMorphTargets !== EXPECTED_EYE_MORPHS.length ||
       !Array.isArray(manifest.textures) ||
       manifest.textures.length !== 4 ||
-      manifest.textures.some((texture) => !texture.startsWith(expected.texturePrefix))
+      manifest.textures.some((texture) => typeof texture.file !== "string" || !texture.file.startsWith(expected.texturePrefix))
     ) {
       throw new Error(`${expected.fileName} does not match the GLB/runtime character contract.`);
     }
