@@ -153,7 +153,16 @@ export class CharacterAppearanceMaterialFactory {
       if (cloned) {
         cloned.albedoColor = Color3.FromHexString(params.skinToneHex);
         cloned.metallic = 0.0;
-        cloned.roughness = params.skinRoughness;
+        cloned.roughness = Math.max(0.58, params.skinRoughness);
+
+        // The V4 normal/ORM maps produce broad faceted shading in Babylon on
+        // the skinned runtime mesh. Keep the GLB-authored albedo/UVs, but use
+        // smooth mesh normals until a tangent-space-compatible normal bake
+        // has been validated in the actual Arena renderer.
+        cloned.bumpTexture = null;
+        cloned.metallicTexture = null;
+        cloned.useRoughnessFromMetallicTextureGreen = false;
+        cloned.useAmbientOcclusionFromMetallicTextureRed = false;
         cloned.subSurface.isTranslucencyEnabled = !params.isMobile;
         cloned.subSurface.translucencyIntensity = params.subsurfaceIntensity;
         cloned.subSurface.tintColor = new Color3(0.88, 0.52, 0.42);
