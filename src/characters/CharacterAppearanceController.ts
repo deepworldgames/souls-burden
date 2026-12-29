@@ -28,17 +28,17 @@ export interface CharacterAppearanceState extends CharacterAppearanceParams {
 const APPEARANCE_STORAGE_KEY = "sb_character_appearance_v1";
 const MORPH_STORAGE_KEY = "sb_character_morphs_v1";
 
-function getDefaultMaleTextures(): CharacterPBRTexturePaths {
+function getDefaultRebuiltV2Textures(): CharacterPBRTexturePaths {
   return {
-    skinAlbedo: resolveAssetUrl("/assets/characters/base/male/textures/skin_albedo.png"),
-    skinNormal: resolveAssetUrl("/assets/characters/base/male/textures/skin_normal.png"),
-    skinOrm: resolveAssetUrl("/assets/characters/base/male/textures/skin_orm.png"),
-    irisAlbedo: resolveAssetUrl("/assets/characters/base/male/textures/eye_iris_albedo.png"),
+    skinAlbedo: resolveAssetUrl("/assets/characters/base/male/textures_v4/skin_albedo.png"),
+    skinNormal: resolveAssetUrl("/assets/characters/base/male/textures_v4/skin_normal.png"),
+    skinOrm: resolveAssetUrl("/assets/characters/base/male/textures_v4/skin_orm.png"),
+    irisAlbedo: resolveAssetUrl("/assets/characters/base/male/textures_v4/eye_iris_albedo.png"),
   };
 }
 
 /**
- * Shared runtime appearance controller for Character Creator & PvP Arena (definitive male).
+ * Shared runtime appearance controller for Character Creator & PvP Arena (v2).
  * - Removes all legacy floating MeshBuilder face primitives (nose, lips, ears, sphere hair).
  * - Uses the sculpted continuous mesh + clean v2 PBR textures (GitHub Pages safe via resolveAssetUrl).
  * - Shades the real skinned `sb_eyes_mesh` directly with iris/sclera/corneal ClearCoat PBR.
@@ -75,7 +75,7 @@ export class CharacterAppearanceController {
       ...initialParams,
     };
 
-    const resolvedTextures = texturePaths ?? getDefaultMaleTextures();
+    const resolvedTextures = texturePaths ?? getDefaultRebuiltV2Textures();
     this.skinMaterial = CharacterAppearanceMaterialFactory.createSkinMaterial(scene, bodyType, this.state, resolvedTextures);
     this.eyeMaterial = CharacterAppearanceMaterialFactory.createEyeMaterial(scene, bodyType, this.state, resolvedTextures.irisAlbedo);
     this.hairMaterial = CharacterAppearanceMaterialFactory.createHairMaterial(scene, `sb_${bodyType}_hair_mat`, this.state.hairColorHex);
