@@ -61,21 +61,59 @@ function parseGlb(filePath) {
 }
 
 function readVec3Float32(gltf, bin, accessorIndex) {
-  const acc = gltf.accessors[accessorIndex];
-  const bv = gltf.bufferViews[acc.bufferView];
+  const acc = gltf.accessors?.[accessorIndex];
+  if (!acc) throw new Error(`Missing glTF accessor at index ${accessorIndex}`);
   if (acc.componentType !== 5126 || acc.type !== "VEC3") {
     throw new Error(`Expected FLOAT VEC3 accessor at index ${accessorIndex}`);
   }
-  const byteOffset = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
-  const floatCount = acc.count * 3;
-  const absOffset = bin.byteOffset + byteOffset;
-  if (absOffset % 4 === 0) {
-    return new Float32Array(bin.buffer, absOffset, floatCount);
+  if (!Number.isInteger(acc.count) || acc.count < 0) {
+    throw new Error(`Invalid accessor count at index ${accessorIndex}`);
   }
-  const slice = bin.subarray(byteOffset, byteOffset + floatCount * 4);
-  const aligned = new Uint8Array(slice.byteLength);
-  aligned.set(slice);
-  return new Float32Array(aligned.buffer);
+
+  // glTF permits sparse accessors without a base bufferView. Materialize the
+  // base values as zeroes, then apply sparse overrides when present.
+  const result = new Float32Array(acc.count * 3);
+  if (acc.bufferView !== undefined) {
+    const bv = gltf.bufferViews?.[acc.bufferView];
+    if (!bv) throw new Error(`Accessor ${accessorIndex} references a missing bufferView`);
+    const baseOffset = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
+    const stride = bv.byteStride ?? 12;
+    if (stride < 12) throw new Error(`Invalid VEC3 byteStride for accessor ${accessorIndex}`);
+    for (let i = 0; i < acc.count; i++) {
+      const offset = baseOffset + i * stride;
+      if (offset + 12 > bin.length) throw new Error(`Accessor ${accessorIndex} exceeds GLB BIN chunk`);
+      result[i * 3] = bin.readFloatLE(offset);
+      result[i * 3 + 1] = bin.readFloatLE(offset + 4);
+      result[i * 3 + 2] = bin.readFloatLE(offset + 8);
+    }
+  }
+
+  if (acc.sparse) {
+    const sparse = acc.sparse;
+    const indicesView = gltf.bufferViews?.[sparse.indices?.bufferView];
+    const valuesView = gltf.bufferViews?.[sparse.values?.bufferView];
+    if (!indicesView || !valuesView) {
+      throw new Error(`Sparse accessor ${accessorIndex} references a missing bufferView`);
+    }
+    const indexBytes = ({ 5121: 1, 5123: 2, 5125: 4 })[sparse.indices.componentType];
+    if (!indexBytes) throw new Error(`Unsupported sparse index component type for accessor ${accessorIndex}`);
+    const indicesOffset = (indicesView.byteOffset ?? 0) + (sparse.indices.byteOffset ?? 0);
+    const valuesOffset = (valuesView.byteOffset ?? 0) + (sparse.values.byteOffset ?? 0);
+    for (let i = 0; i < sparse.count; i++) {
+      const io = indicesOffset + i * indexBytes;
+      const vo = valuesOffset + i * 12;
+      if (io + indexBytes > bin.length || vo + 12 > bin.length) {
+        throw new Error(`Sparse accessor ${accessorIndex} exceeds GLB BIN chunk`);
+      }
+      const vertexIndex = indexBytes === 1 ? bin.readUInt8(io)
+        : indexBytes === 2 ? bin.readUInt16LE(io) : bin.readUInt32LE(io);
+      if (vertexIndex >= acc.count) throw new Error(`Sparse accessor ${accessorIndex} index is out of range`);
+      result[vertexIndex * 3] = bin.readFloatLE(vo);
+      result[vertexIndex * 3 + 1] = bin.readFloatLE(vo + 4);
+      result[vertexIndex * 3 + 2] = bin.readFloatLE(vo + 8);
+    }
+  }
+  return result;
 }
 
 function auditGlbPerMesh(bodyType, fileName = `sb_humanoid_${bodyType}_base_01.glb`) {
