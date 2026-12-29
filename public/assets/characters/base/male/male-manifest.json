@@ -1,7 +1,7 @@
 {
-  "assetId": "sb_humanoid_male_base_01",
+  "assetId": "sb_humanoid_male_rebuilt_v4",
   "bodyType": "male",
-  "file": "male.glb",
+  "file": "sb_humanoid_male_rebuilt_v4.glb",
   "format": "glTF 2.0 binary (GLB)",
   "unitHeightMeters": 1.8,
   "coordinateSystem": {
@@ -34,25 +34,25 @@
   ],
   "textures": [
     {
-      "file": "textures/skin_albedo.png",
+      "file": "textures_v4/skin_albedo.png",
       "width": 3584,
       "height": 3584,
       "role": "albedo"
     },
     {
-      "file": "textures/skin_normal.png",
+      "file": "textures_v4/skin_normal.png",
       "width": 2048,
       "height": 2048,
       "role": "normal"
     },
     {
-      "file": "textures/skin_orm.png",
+      "file": "textures_v4/skin_orm.png",
       "width": 2048,
       "height": 2048,
       "role": "occlusion-roughness-metallic"
     },
     {
-      "file": "textures/eye_iris_albedo.png",
+      "file": "textures_v4/eye_iris_albedo.png",
       "width": 512,
       "height": 512,
       "role": "eye-iris"
