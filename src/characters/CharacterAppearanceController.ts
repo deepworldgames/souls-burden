@@ -28,7 +28,7 @@ export interface CharacterAppearanceState extends CharacterAppearanceParams {
 const APPEARANCE_STORAGE_KEY = "sb_character_appearance_v1";
 const MORPH_STORAGE_KEY = "sb_character_morphs_v1";
 
-function getDefaultRebuiltV2Textures(): CharacterPBRTexturePaths {
+function getDefaultMaleTextures(): CharacterPBRTexturePaths {
   return {
     skinAlbedo: resolveAssetUrl("/assets/characters/base/male/textures_v4/skin_albedo.png"),
     skinNormal: resolveAssetUrl("/assets/characters/base/male/textures_v4/skin_normal.png"),
@@ -38,9 +38,9 @@ function getDefaultRebuiltV2Textures(): CharacterPBRTexturePaths {
 }
 
 /**
- * Shared runtime appearance controller for Character Creator & PvP Arena (v2).
+ * Shared runtime appearance controller for Character Creator & PvP Arena.
  * - Removes all legacy floating MeshBuilder face primitives (nose, lips, ears, sphere hair).
- * - Uses the sculpted continuous mesh + clean v2 PBR textures (GitHub Pages safe via resolveAssetUrl).
+ * - Uses the sculpted continuous mesh + clean PBR textures (GitHub Pages safe via resolveAssetUrl).
  * - Shades the real skinned `sb_eyes_mesh` directly with iris/sclera/corneal ClearCoat PBR.
  * - Generates procedural hair cards conformed to the cranial dome.
  */
@@ -75,7 +75,7 @@ export class CharacterAppearanceController {
       ...initialParams,
     };
 
-    const resolvedTextures = texturePaths ?? getDefaultRebuiltV2Textures();
+    const resolvedTextures = texturePaths ?? getDefaultMaleTextures();
     this.skinMaterial = CharacterAppearanceMaterialFactory.createSkinMaterial(scene, bodyType, this.state, resolvedTextures);
     this.eyeMaterial = CharacterAppearanceMaterialFactory.createEyeMaterial(scene, bodyType, this.state, resolvedTextures.irisAlbedo);
     this.hairMaterial = CharacterAppearanceMaterialFactory.createHairMaterial(scene, `sb_${bodyType}_hair_mat`, this.state.hairColorHex);
