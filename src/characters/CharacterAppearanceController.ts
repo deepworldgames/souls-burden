@@ -79,7 +79,11 @@ export class CharacterAppearanceController {
       importedSkinMaterial ? undefined : texturePaths,
       importedSkinMaterial
     );
-    this.eyeMaterial = CharacterAppearanceMaterialFactory.createEyeMaterial(scene, bodyType, this.state, resolvedTextures.irisAlbedo);
+    const importedEyeMaterial = eyeMesh?.material instanceof PBRMaterial
+      ? eyeMesh.material
+      : undefined;
+    this.eyeMaterial = importedEyeMaterial?.clone(`sb_${bodyType}_pbr_eyes`)
+      ?? CharacterAppearanceMaterialFactory.createEyeMaterial(scene, bodyType, this.state, texturePaths?.irisAlbedo);
     this.hairMaterial = CharacterAppearanceMaterialFactory.createHairMaterial(scene, `sb_${bodyType}_hair_mat`, this.state.hairColorHex);
 
     if (bodyMesh) bodyMesh.material = this.skinMaterial;
