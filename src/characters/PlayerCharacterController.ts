@@ -1045,8 +1045,13 @@ export class PlayerCharacterController {
   }
 
   public getShadowCasters(): AbstractMesh[] {
+    // Skinned character self-shadowing produces large shadow-map acne facets
+    // over the face and torso at Arena's wide 112m shadow frustum. Keep the
+    // player receiving world shadows (mesh.receiveShadows=true), but exclude
+    // the animated GLB from the shadow map caster list until a dedicated
+    // character shadow pass is available.
     if (this.glbActive && this.loadResult) {
-      return [...this.loadResult.skinnedMeshes];
+      return [];
     }
     return this.visual.isDisposed() ? [] : [this.visual];
   }
