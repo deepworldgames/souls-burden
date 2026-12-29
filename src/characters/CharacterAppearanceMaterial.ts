@@ -142,8 +142,26 @@ export class CharacterAppearanceMaterialFactory {
     scene: Scene,
     bodyType: CharacterBodyType,
     params: CharacterAppearanceParams = DEFAULT_APPEARANCE_PARAMS,
-    texturePaths?: CharacterPBRTexturePaths
+    texturePaths?: CharacterPBRTexturePaths,
+    sourceMaterial?: PBRMaterial
   ): PBRMaterial {
+    // Prefer the material authored and packed with the GLB. Its UV layout is
+    // the source of truth; an external atlas can have a different unwrap and
+    // produce the visible polygon/patch artifacts seen in Creator and Arena.
+    if (sourceMaterial) {
+      const cloned = sourceMaterial.clone(`sb_${bodyType}_pbr_skin`);
+      if (cloned) {
+        cloned.albedoColor = Color3.FromHexString(params.skinToneHex);
+        cloned.metallic = 0.0;
+        cloned.roughness = params.skinRoughness;
+        cloned.subSurface.isTranslucencyEnabled = !params.isMobile;
+        cloned.subSurface.translucencyIntensity = params.subsurfaceIntensity;
+        cloned.subSurface.tintColor = new Color3(0.88, 0.52, 0.42);
+        cloned.environmentIntensity = 0.9;
+        return cloned;
+      }
+    }
+
     const mat = new PBRMaterial(`sb_${bodyType}_pbr_skin`, scene);
     mat.albedoColor = Color3.FromHexString(params.skinToneHex);
     mat.metallic = 0.0;
