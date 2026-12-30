@@ -1130,5 +1130,113 @@ export function runLocomotionRegressionSuite(): ScenarioResult[] {
     });
   }
 
+  // Scenario V: Real procedural run arms counter-swing against the legs at both contacts.
+  {
+    const lib = new CharacterProceduralAnimationLibrary();
+    const pose = createProceduralPoseBuffer();
+    const phases = [0, 0.25, 0.5, 0.75];
+    const observed: Array<{
+      phase: number;
+      leftThigh: number;
+      rightThigh: number;
+      leftArm: number;
+      rightArm: number;
+      leftElbow: number;
+      rightElbow: number;
+    }> = [];
+
+    for (const phase of phases) {
+      const blend = {
+        idleWeight: 0,
+        walkWeight: 0,
+        runWeight: 1,
+        sprintWeight: 0,
+        localX: 0,
+        localZ: 1,
+        strafeBlend: 0,
+        backwardBlend: 0,
+        directionSector: "forward" as const,
+        cyclePhase: phase,
+        supportFoot: "left" as const,
+        leftFootStance: 1,
+        rightFootStance: 0,
+        effectiveStrideLength: DEFAULT_CHARACTER_MOVEMENT_CONFIG.runStrideLength,
+      };
+      const params: CharacterAnimationParameters = {
+        state: "run",
+        previousState: "run",
+        stateTimeSec: phase * 0.5,
+        stateProgress: 0,
+        horizontalSpeed: DEFAULT_CHARACTER_MOVEMENT_CONFIG.runSpeed,
+        verticalSpeed: 0,
+        normalizedSpeed: DEFAULT_CHARACTER_MOVEMENT_CONFIG.runSpeed / DEFAULT_CHARACTER_MOVEMENT_CONFIG.sprintSpeed,
+        localMoveX: 0,
+        localMoveZ: 1,
+        directionSector: "forward",
+        crouchBlend: 0,
+        strafeBlend: 0,
+        angularVelocityRad: 0,
+        turnDirection: 0,
+        bankAngleRad: 0,
+        cyclePhase: phase,
+        supportFoot: "left",
+        leftFootStance: 1,
+        rightFootStance: 0,
+        jumpOrigin: "run",
+        dodgeDirection: "forward",
+        impactIntensity: 0,
+        grounded: true,
+      };
+      lib.evaluate(FIXED_DT, params, blend, pose);
+      observed.push({
+        phase,
+        leftThigh: pose.bones.thigh_l.rx,
+        rightThigh: pose.bones.thigh_r.rx,
+        leftArm: pose.bones.upperarm_l.rx,
+        rightArm: pose.bones.upperarm_r.rx,
+        leftElbow: pose.bones.lowerarm_l.rx,
+        rightElbow: pose.bones.lowerarm_r.rx,
+      });
+    }
+
+    const contact = observed[0];
+    const oppositeContact = observed[2];
+    const contralateralAtContact =
+      contact!.leftThigh * contact!.leftArm < 0 &&
+      contact!.rightThigh * contact!.rightArm < 0;
+    const contralateralAtOppositeContact =
+      oppositeContact!.leftThigh * oppositeContact!.leftArm < 0 &&
+      oppositeContact!.rightThigh * oppositeContact!.rightArm < 0;
+    const swappedHalfCycle =
+      Math.sign(contact!.leftArm) === -Math.sign(oppositeContact!.leftArm) &&
+      Math.sign(contact!.rightArm) === -Math.sign(oppositeContact!.rightArm);
+    const finiteAndFlexed = observed.every((sample) =>
+      [
+        sample.leftThigh, sample.rightThigh, sample.leftArm, sample.rightArm,
+        sample.leftElbow, sample.rightElbow,
+      ].every(Number.isFinite) &&
+      Math.abs(sample.leftElbow) >= 0.3 && Math.abs(sample.leftElbow) <= 1.6 &&
+      Math.abs(sample.rightElbow) >= 0.3 && Math.abs(sample.rightElbow) <= 1.6
+    );
+
+    const passed =
+      contralateralAtContact &&
+      contralateralAtOppositeContact &&
+      swappedHalfCycle &&
+      finiteAndFlexed;
+
+    results.push({
+      id: "V",
+      name: "Run gait arms counter-swing against both legs, swap at half-cycle, and keep elbows flexed/finite",
+      passed,
+      trace: observed.map((sample) =>
+        `p=${sample.phase.toFixed(2)}: legs=${sample.leftThigh.toFixed(2)}/${sample.rightThigh.toFixed(2)} arms=${sample.leftArm.toFixed(2)}/${sample.rightArm.toFixed(2)} elbows=${sample.leftElbow.toFixed(2)}/${sample.rightElbow.toFixed(2)}`
+      ),
+      failureReason: passed
+        ? null
+        : `counterL=${contralateralAtContact}, counterR=${contralateralAtOppositeContact}, halfCycleSwap=${swappedHalfCycle}, finite/flexed=${finiteAndFlexed}`,
+    });
+  }
+
   return results;
 }

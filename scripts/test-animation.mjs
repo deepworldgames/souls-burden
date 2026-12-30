@@ -37,6 +37,52 @@ test("clips de animação retornam rotações finitas", () => {
   }
 });
 
+test("corrida equipada usa o balanço procedural dos braços e devolve autoridade ao combate", () => {
+  const combat = new C();
+  const animator = new CombatAnimator(POSES);
+  const gait = {
+    walk: 0,
+    run: 1,
+    sprint: 0,
+    phase: 0,
+    speed: 4.75,
+    lookYaw: 0,
+  };
+  const armBones = [
+    "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
+    "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
+  ];
+
+  // Com arma/escudo equipados, CombatIdle não pode deixar a pose absoluta "carry"
+  // congelar ou substituir os braços durante a corrida.
+  for (let i = 0; i < 30; i++) {
+    animator.update(0.016, combat, true, { ...gait, phase: (i / 30) % 1 });
+  }
+  for (const bone of armBones) {
+    assert.ok(
+      (animator.overlay[bone]?.[3] ?? 0) < 0.01,
+      `${bone}: overlay de carry ainda está substituindo a locomoção`
+    );
+  }
+  assert.ok(animator.overlay.spine_03?.[3] > 0.95, "o overlay secundário do tronco deve continuar ativo");
+
+  // Durante um ataque, o combate volta a controlar os braços.
+  tap(combat);
+  for (let i = 0; i < 12; i++) animator.update(0.016, combat, true, gait);
+  assert.ok((animator.overlay.upperarm_r?.[3] ?? 0) > 0.95);
+  assert.ok((animator.overlay.upperarm_l?.[3] ?? 0) > 0.95);
+
+  // Depois da recuperação, a autoridade retorna suavemente à locomoção.
+  run(combat, 1.0);
+  for (let i = 0; i < 30; i++) animator.update(0.016, combat, true, gait);
+  for (const bone of armBones) {
+    assert.ok(
+      (animator.overlay[bone]?.[3] ?? 0) < 0.01,
+      `${bone}: overlay de combate não devolveu a autoridade à locomoção`
+    );
+  }
+});
+
 test("o tronco recua na guarda e avança progressivamente durante o ataque", () => {
   assert.ok(POSES.carry.spine_01[0] < 0.04);
   assert.ok(POSES.guard.spine_01[0] < 0);

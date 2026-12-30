@@ -76,6 +76,25 @@ const CLIP_NAME_PATTERNS: Readonly<Record<LocomotionStateId, readonly string[]>>
 };
 
 /**
+ * Minimum coverage for a clip to drive the complete locomotion skeleton.
+ * Upper-body-only resources (for example Move_Upper_Run_Curve_*) must not
+ * replace the procedural full-body gait until a true layered clip mixer exists.
+ */
+const REQUIRED_FULL_BODY_LOCOMOTION_BONES = [
+  "pelvis", "spine_01", "spine_02", "spine_03",
+  "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
+  "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
+  "thigh_l", "calf_l", "foot_l",
+  "thigh_r", "calf_r", "foot_r",
+] as const;
+
+export function hasCompleteLocomotionClipCoverage(
+  matchedBoneNames: ReadonlySet<string>
+): boolean {
+  return REQUIRED_FULL_BODY_LOCOMOTION_BONES.every((name) => matchedBoneNames.has(name));
+}
+
+/**
  * Region-specific blend rate multipliers for organic biomechanical follow-through:
  * - Pelvis & lower limbs track ground contact crisply (1.10–1.15x) so PvP controls
  *   stay responsive with zero foot-sluggishness.
@@ -638,35 +657,43 @@ export class CharacterAnimationController {
   }
 
   private auditAndBindClips(animationGroups: readonly AnimationGroup[]): void {
-    const validJointNodes = new Set<TransformNode>();
-    for (const j of this.joints.values()) {
-      validJointNodes.add(j.node);
+    const jointNameByNode = new Map<TransformNode, HumanoidBoneName>();
+    for (const joint of this.joints.values()) {
+      jointNameByNode.set(joint.node, joint.name);
     }
 
     for (const group of animationGroups) {
       const duration = group.to - group.from;
       if (!Number.isFinite(duration) || duration <= 0) continue;
 
-      let matchedBones = 0;
-      for (const ta of group.targetedAnimations) {
-        if (ta.target && validJointNodes.has(ta.target as TransformNode)) {
-          matchedBones++;
-        }
+      const matchedBoneNames = new Set<HumanoidBoneName>();
+      for (const targetedAnimation of group.targetedAnimations) {
+        if (!targetedAnimation.target) continue;
+        const boneName = jointNameByNode.get(targetedAnimation.target as TransformNode);
+        if (boneName) matchedBoneNames.add(boneName);
       }
-      if (matchedBones === 0) continue;
+      if (matchedBoneNames.size === 0) continue;
 
       const lower = group.name.toLowerCase();
-      for (const stateId of ALL_LOCOMOTION_STATES) {
-        const patterns = CLIP_NAME_PATTERNS[stateId];
-        if (!this.clipByState.has(stateId) && patterns.some((p) => lower.includes(p))) {
-          group.stop();
-          group.setWeightForAllAnimatables(0);
-          this.clipByState.set(stateId, group);
-          if (!this.allBoundClips.includes(group)) {
-            this.allBoundClips.push(group);
-          }
-          break;
-        }
+      const matchedState = ALL_LOCOMOTION_STATES.find((stateId) =>
+        CLIP_NAME_PATTERNS[stateId].some((pattern) => lower.includes(pattern))
+      );
+      if (!matchedState || this.clipByState.has(matchedState)) continue;
+
+      if (!hasCompleteLocomotionClipCoverage(matchedBoneNames)) {
+        Logger.warn(
+          "CharacterAnimationController",
+          `Rejected partial locomotion clip "${group.name}" (${matchedBoneNames.size}/${REQUIRED_FULL_BODY_LOCOMOTION_BONES.length} required bones); procedural full-body locomotion remains authoritative.`,
+          { matchedBones: [...matchedBoneNames] }
+        );
+        continue;
+      }
+
+      group.stop();
+      group.setWeightForAllAnimatables(0);
+      this.clipByState.set(matchedState, group);
+      if (!this.allBoundClips.includes(group)) {
+        this.allBoundClips.push(group);
       }
     }
   }

@@ -860,7 +860,7 @@ export class PlayerCharacterController {
     const advSnap = this.advancedLocomotion.update(dt, motion, blendSample.supportFoot);
 
     // 3. Drive single-writer Skeleton Animation + Foot Placement Controller
-    const armed = Boolean(this.equipment?.isEquipped("mainHand") || this.equipment?.isEquipped("offHand"));
+    const armed = Boolean(this.equipment?.getMount("mainHand") || this.equipment?.getMount("offHand"));
     const foe = this.encounter, here = this.getPosition();
     const angle = foe ? Math.atan2(foe.x - here.x, foe.z - here.z) - this.facingYaw : 0;
     const near = foe !== null && Math.hypot(foe.x - here.x, foe.z - here.z) < 8;

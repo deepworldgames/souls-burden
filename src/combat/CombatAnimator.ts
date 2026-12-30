@@ -30,6 +30,8 @@ const TRAILS: Record<string, [number, number, TrailStyle]> = {
 };
 
 const LEGS = /^(thigh|calf|foot|pelvis)/;
+const ARM_BONES = /^(clavicle|upperarm|lowerarm|hand)_[lr]$/;
+const LOCOMOTION_OWNED_ARM_STATES: ReadonlySet<string> = new Set(["CombatIdle", "Recovery"]);
 
 function wrapAngle(rad: number): number {
   if (!Number.isFinite(rad)) return 0;
@@ -91,7 +93,21 @@ export class CombatAnimator {
       target = sampleClip(this.poses, clip ?? [[0, moving || sprinting ? "carry" : "idle"]], time);
       this.addLife(target, combat, gait, moving);
       // As pernas permanecem sob controle do sistema de locomoção para evitar deslizamento dos pés.
-      if (moving) for (const bone of Object.keys(target)) if (LEGS.test(bone)) delete target[bone];
+      if (moving) {
+        for (const bone of Object.keys(target)) {
+          if (LEGS.test(bone)) delete target[bone];
+        }
+
+        // A pose "carry" é uma pose absoluta de equipamento, não um ciclo de corrida.
+        // Enquanto o combate está neutro/recuperando, ela não pode substituir o balanço
+        // contralateral dos braços calculado pela CharacterProceduralAnimationLibrary.
+        // Guarda, ataques, parry e riposte continuam com autoridade sobre os braços.
+        if (LOCOMOTION_OWNED_ARM_STATES.has(state)) {
+          for (const bone of Object.keys(target)) {
+            if (ARM_BONES.test(bone)) delete target[bone];
+          }
+        }
+      }
     }
 
     const attack = state.includes("Attack") || state.startsWith("Parry") || state === "CriticalRiposte";
