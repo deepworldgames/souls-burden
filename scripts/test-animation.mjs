@@ -3,7 +3,7 @@ import test from "node:test";
 import { CombatAnimator, CLIPS, sampleClip } from "../src/combat/CombatAnimator.ts";
 import { CombatStateMachine as C } from "../src/combat/CombatStateMachine.ts";
 import { TrailBuffer } from "../src/combat/TrailBuffer.ts";
-import { POSES } from "../src/combat/CombatPoses.ts";
+import { POSES, POSE_GENERATOR_REVISION } from "../src/combat/CombatPoses.ts";
 
 const run = (combat, seconds) => {
   for (let i = 0; i < Math.round(seconds * 100); i++) combat.update(0.01, {});
@@ -12,6 +12,18 @@ const tap = (combat) => {
   combat.update(0.01, { attackPressed: true, attackDown: true });
   combat.update(0.01, {});
 };
+
+test("poses geradas cobrem o conjunto completo de combate e mantêm rotações finitas", () => {
+  assert.equal(POSE_GENERATOR_REVISION, 3);
+  assert.ok(Object.keys(POSES).length >= 20);
+  for (const [name, pose] of Object.entries(POSES)) {
+    assert.ok(Object.keys(pose).length > 0, `pose vazia: ${name}`);
+    for (const [bone, rotation] of Object.entries(pose)) {
+      assert.equal(rotation.length, 3, `${name}.${bone} deve ter 3 eixos`);
+      assert.ok(rotation.every(Number.isFinite), `${name}.${bone} contém rotação inválida`);
+    }
+  }
+});
 
 test("clips de animação retornam rotações finitas", () => {
   for (const keys of Object.values(CLIPS)) {
@@ -25,7 +37,57 @@ test("clips de animação retornam rotações finitas", () => {
   }
 });
 
-test("escudo fica baixo em repouso e sobe para guarda e parry", () => {\n  assert.ok(POSES.idle && POSES.guard && POSES.parryWind && POSES.parrySweep);\n  assert.ok(POSES.idle.upperarm_l && POSES.guard.upperarm_l);\n  assert.ok(POSES.parrySweep.upperarm_l);\n  assert.ok(POSES.parrySweep.upperarm_l.some((value) => Number.isFinite(value)));\n});\n\ntest("L1 mantém a defesa enquanto pressionado e abaixa ao soltar", () => {\n  const combat = new C();\n  combat.update(0.01, { blockDown: true, hasShield: true });\n  assert.equal(combat.state, "BlockStart");\n  combat.update(0.2, { blockDown: true, hasShield: true });\n  assert.equal(combat.state, "Blocking");\n  combat.update(0.01, { blockDown: false, hasShield: true });\n  assert.equal(combat.state, "CombatIdle");\n});\n\ntest("combo leve exige segundo toque e termina após o segundo golpe", () => {
+test("o tronco recua na guarda e avança progressivamente durante o ataque", () => {
+  assert.ok(POSES.carry.spine_01[0] < 0.04);
+  assert.ok(POSES.guard.spine_01[0] < 0);
+  assert.ok(POSES.parryWind.spine_01[0] < 0);
+  assert.ok(POSES.l1Mid.spine_01[0] > 0);
+  assert.ok(POSES.l1Hit.spine_01[0] > POSES.l1Mid.spine_01[0]);
+  assert.ok(POSES.heavyHit.spine_01[0] > POSES.heavyHigh.spine_01[0]);
+});
+
+test("escudo fica baixo em repouso e sobe para guarda e parry", () => {
+  assert.ok(POSES.idle && POSES.guard && POSES.parryWind && POSES.parrySweep);
+  assert.ok(POSES.idle.upperarm_l && POSES.guard.upperarm_l);
+  assert.ok(POSES.parrySweep.upperarm_l);
+  assert.ok(POSES.parrySweep.upperarm_l.some((value) => Number.isFinite(value)));
+});
+
+test("L1 mantém a defesa enquanto pressionado e abaixa ao soltar", () => {
+  const combat = new C();
+  combat.update(0.01, { blockDown: true, hasShield: true });
+  assert.equal(combat.state, "BlockStart");
+  combat.update(0.2, { blockDown: true, hasShield: true });
+  assert.equal(combat.state, "Blocking");
+  combat.update(0.01, { blockDown: false, hasShield: true });
+  assert.equal(combat.state, "CombatIdle");
+});
+
+test("guarda em movimento preserva o escudo e mantém movimento secundário do tronco", () => {
+  const combat = new C();
+  combat.update(0.01, { blockDown: true, hasShield: true });
+  combat.update(0.2, { blockDown: true, hasShield: true });
+  assert.equal(combat.state, "Blocking");
+
+  const animator = new CombatAnimator(POSES);
+  for (let i = 0; i < 90; i++) {
+    animator.update(0.016, combat, true, {
+      walk: 1,
+      run: 0,
+      sprint: 0,
+      phase: (i / 90) % 1,
+      speed: 1,
+      lookYaw: 0,
+    });
+  }
+
+  assert.ok(animator.overlay.spine_03);
+  assert.ok(animator.overlay.spine_03.slice(0, 3).every(Number.isFinite));
+  assert.ok(animator.overlay.spine_03[3] > 0.95);
+  assert.ok(!animator.overlay.thigh_l || animator.overlay.thigh_l[3] < 0.01);
+});
+
+test("combo leve exige segundo toque e termina após o segundo golpe", () => {
   const single = new C();
   tap(single);
   run(single, 1);
@@ -54,7 +116,7 @@ test("rastro é ativado apenas em ataque e expira", () => {
   assert.equal(animator.trail, "light");
 
   const trail = new TrailBuffer();
-  trail.push([0,0,0], [0,1,0], 1);
+  trail.push([0, 0, 0], [0, 1, 0], 1);
   trail.step(0.05, 0.13);
   assert.equal(trail.count, 1);
   trail.step(0.1, 0.13);
