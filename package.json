@@ -1,8 +1,8 @@
 {
   "name": "souls-burden",
-  "version": "0.2.18",
+  "version": "0.2.20",
   "private": true,
-  "description": "Soul’s Burden — Character Mesh Cleanup & Deformation Repair (Module 02D.9)",
+  "description": "Soul’s Burden — Axillary Deformation, Natural Arm Animation & Male Eye Alignment (Module 02D.10.1)",
   "type": "module",
   "scripts": {
     "dev": "vite",
