@@ -190,6 +190,17 @@ function auditGlbPerMesh(bodyType, fileName = `sb_humanoid_${bodyType}_base_01.g
   const bodyAudit = checkMesh("sb_body_mesh", EXPECTED_BODY_MORPHS, 0.002);
   const eyeAudit = checkMesh("sb_eyes_mesh", EXPECTED_EYE_MORPHS, 0.001);
 
+  // Module 02D.10.1: Verify eye mesh symmetry around the facial centerline.
+  const eyeMesh = gltf.meshes.find((m) => m.name === "sb_eyes_mesh");
+  if (!eyeMesh) throw new Error(`${bodyType}: missing sb_eyes_mesh`);
+  const eyePos = readVec3Float32(gltf, bin, eyeMesh.primitives[0].attributes.POSITION);
+  let sumEyeX = 0;
+  for (let i = 0; i < eyePos.length; i += 3) sumEyeX += eyePos[i];
+  const eyeCenterX = sumEyeX / (eyePos.length / 3);
+  if (Math.abs(eyeCenterX) > 0.005) {
+    throw new Error(`${bodyType}: asymmetric eye center X=${eyeCenterX.toFixed(4)}`);
+  }
+
   // Module 02D.8: Verify new production body vertex counts, height bounds, skinning & backup presence
   const bodyMesh = gltf.meshes.find((m) => m.name === "sb_body_mesh");
   const bodyPosAcc = gltf.accessors[bodyMesh.primitives[0].attributes.POSITION];
