@@ -9,7 +9,6 @@ const READY: Pose = {
 };
 const GUARD: Pose = { ...READY, upperarm_l: [-0.6, -0.7, 0], lowerarm_l: [-1.0, -0.8, 0], spine_03: [0.08, -0.15, 0] };
 const IMPACT: Pose = { ...GUARD, upperarm_l: [-0.35, -0.7, 0], spine_02: [-0.15, 0, 0] };
-const SWEEP: Pose = { ...GUARD, upperarm_l: [-1.1, 0.5, 0], lowerarm_l: [-0.6, -0.4, 0], spine_03: [0, 0.35, 0] };
 const OPEN: Pose = { ...READY, upperarm_l: [-0.3, 0.3, 0.9], upperarm_r: [0.1, 0, -0.6], spine_02: [-0.2, 0, 0] };
 const WINDUP: Pose = { ...READY, upperarm_r: [-1.4, -1.4, 0], lowerarm_r: [-0.4, 0, 0], spine_02: [0, -0.3, 0], spine_03: [0, -0.35, 0] };
 const SLASH: Pose = { ...READY, upperarm_r: [-1.3, 0.8, 0], lowerarm_r: [-0.2, 0, 0], hand_r: [0.3, 0, 0], spine_02: [0.05, 0.3, 0], spine_03: [0, 0.35, 0] };
