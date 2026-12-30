@@ -559,6 +559,8 @@ export class CharacterProceduralAnimationLibrary {
     b.upperarm_l.rz = -armRestZ - Math.max(0, -lArmDrive) * 0.08;
     b.lowerarm_l.rx = Math.max(0.18, lElbow * (0.76 + wMove * 0.24));
     b.hand_l.rx = 0.08 + wSprint * 0.06 + lArmDrive * 0.08;
+    b.hand_l.ry = -lArmDrive * 0.025;
+    b.hand_l.rz = -lArmDrive * 0.018;
 
     b.clavicle_r.ry = rArmDrive * (0.14 + wSprint * 0.08);
     b.clavicle_r.rz = 0.05 - wSprint * 0.03 + shoulderBounce;
@@ -567,6 +569,21 @@ export class CharacterProceduralAnimationLibrary {
     b.upperarm_r.rz = armRestZ + Math.max(0, -rArmDrive) * 0.08;
     b.lowerarm_r.rx = Math.max(0.18, rElbow * (0.76 + wMove * 0.24));
     b.hand_r.rx = 0.08 + wSprint * 0.06 + rArmDrive * 0.08;
+    b.hand_r.ry = -rArmDrive * 0.025;
+    b.hand_r.rz = -rArmDrive * 0.018;
+
+    // Respiração secundária durante a locomoção: o abdômen inicia a expansão,
+    // a caixa torácica acompanha com pequeno atraso e as clavículas cedem.
+    // A amplitude diminui em corrida rápida para não competir com o ciclo respiratório.
+    const breathRate = 1 + wRun * 0.35 + wSprint * 0.65;
+    const breathIn = Math.sin(this.idleBreathTime * breathRate);
+    const breathOut = Math.sin(this.idleBreathTime * breathRate - 0.48);
+    const breathScale = Math.max(0.42, 1 - wRun * 0.28 - wSprint * 0.42);
+    b.spine_01.rx += breathIn * 0.0025 * breathScale;
+    b.spine_02.rx += breathIn * 0.0050 * breathScale;
+    b.spine_03.rx += breathOut * 0.0080 * breathScale;
+    b.clavicle_l.rz -= breathOut * 0.0035 * breathScale;
+    b.clavicle_r.rz += breathOut * 0.0035 * breathScale;
   }
 
   // -------------------------------------------------------------------------
