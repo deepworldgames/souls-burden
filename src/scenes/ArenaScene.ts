@@ -216,6 +216,7 @@ export class ArenaScene extends BaseScene {
     if (input.isActionJustPressed("cycleQuality")) {
       this.core.quality.cycleProfile();
     }
+    if (input.isActionJustPressed("toggleEquipment")) this.player?.toggleEquipment();
     if (input.isActionJustPressed("toggleHud")) {
       this.core.hud.toggleVisibility();
     }

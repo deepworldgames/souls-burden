@@ -1,5 +1,6 @@
 export type InputAction =
   | "interact"
+  | "toggleEquipment"
   | "sprint"
   | "walkToggle"
   | "crouch"
@@ -40,6 +41,7 @@ export const DEFAULT_KEYBOARD_BINDINGS: KeyboardBindingMap = {
   moveRight: ["KeyD", "ArrowRight"],
   actions: {
     interact: ["KeyE"],
+    toggleEquipment: ["KeyR"],
     sprint: ["ShiftLeft", "ShiftRight"],
     walkToggle: ["AltLeft", "AltRight"],
     crouch: ["KeyC"],

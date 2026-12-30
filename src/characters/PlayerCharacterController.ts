@@ -8,6 +8,7 @@ import {
   type Mesh,
   type Scene,
 } from "@babylonjs/core";
+import { EquipmentController } from "../combat/EquipmentController";
 import type { AssetManager } from "../core/AssetManager";
 import { ArenaNavigation } from "../environment/ArenaNavigation";
 import type { InputManager } from "../input/InputManager";
@@ -234,6 +235,7 @@ export class PlayerCharacterController {
   private activeBodyType: CharacterBodyType = "male";
   private savedMorphState: Record<HumanoidMorphTargetId, number> | null = null;
   private attachGeneration = 0;
+  private equipment: EquipmentController | null = null;
 
   private glbActive = false;
   private colliderDebugVisible = false;
@@ -446,6 +448,10 @@ export class PlayerCharacterController {
         result.container.animationGroups
       );
       this.syncMorphHeightScaleToAnimator();
+
+      this.equipment ??= new EquipmentController(this.scene);
+      await this.equipment.attach(assets, result.skeleton);
+      if (this.disposed || this.scene.isDisposed || token !== this.attachGeneration) return null;
 
       this.glbActive = true;
       this.syncVisual();
@@ -1139,7 +1145,12 @@ export class PlayerCharacterController {
     }
   }
 
+  public toggleEquipment(): void {
+    this.equipment?.toggleAll();
+  }
+
   private detachCharacterVisual(): void {
+    this.equipment?.detach();
     this.animationController?.dispose();
     this.animationController = null;
     this.morphController?.dispose();

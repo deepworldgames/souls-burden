@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "build:analyze": "tsc --noEmit && vite build --mode production",
     "preview": "vite preview --host",
-    "test:character": "node scripts/run-character-tests.mjs"
+    "test:character": "node scripts/run-character-tests.mjs",
+    "test:equipment": "node --test scripts/test-equipment.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",
