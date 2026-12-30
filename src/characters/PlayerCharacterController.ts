@@ -8,6 +8,7 @@ import {
   type Mesh,
   type Scene,
 } from "@babylonjs/core";
+import type { TrainingEnemy } from "../combat/TrainingEnemy";
 import { CombatStateMachine } from "../combat/CombatStateMachine";
 import { CombatAnimator } from "../combat/CombatAnimator";
 import { EquipmentController } from "../combat/EquipmentController";
@@ -240,6 +241,8 @@ export class PlayerCharacterController {
   private equipment: EquipmentController | null = null;
   public readonly combat = new CombatStateMachine();
   private readonly combatAnimator = new CombatAnimator();
+  public encounter: TrainingEnemy | null = null;
+  public get feet(): Vector3 { return this.visualRoot.position; }
 
   private glbActive = false;
   private colliderDebugVisible = false;
@@ -513,7 +516,12 @@ export class PlayerCharacterController {
       canAct: this.grounded && this.evasionAction === "none",
       hasWeapon: this.equipment?.isEquipped("mainHand") ?? false,
       hasShield: this.equipment?.isEquipped("offHand") ?? false,
+      riposteReady: this.encounter?.canRiposte(this.getPosition().x, this.getPosition().z, this.facingYaw) ?? false,
     });
+    const lockYaw = this.encounter?.update(
+      dt, this.combat, this.getPosition().x, this.getPosition().z, this.facingYaw
+    );
+    if (lockYaw !== null && lockYaw !== undefined) this.facingYaw = lockYaw;
     const rawMoveX = (cmd ? cmd.moveX : input.getAxis("moveX")) * this.combat.moveScale;
     const rawMoveY = (cmd ? cmd.moveY : input.getAxis("moveY")) * this.combat.moveScale;
     const inputMag = Math.min(1, Math.hypot(rawMoveX, rawMoveY));

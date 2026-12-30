@@ -8,6 +8,7 @@ export type InputMode = "keyboard-mouse" | "gamepad" | "touch";
 
 const ALL_ACTIONS: readonly InputAction[] = [
   "interact",
+  "parry",
   "sprint",
   "walkToggle",
   "crouch",

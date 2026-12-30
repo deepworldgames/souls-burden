@@ -1,4 +1,5 @@
 import type { InputAction } from "../input/InputBindings";
+import { ShieldGesture } from "../combat/ShieldGesture";
 import type { TouchInput } from "../input/TouchInput";
 import {
   cloneUserSettings,
@@ -43,6 +44,13 @@ function isAndroidOrIOSPlatform(): boolean {
 }
 
 export class MobileControls {
+  private readonly shieldGesture = new ShieldGesture(
+    () => {
+      this.touchInput.pressAction("parry", -99);
+      this.touchInput.releasePointer(-99);
+    },
+    (pressed) => this.touchInput.setActionState("secondaryAction", pressed)
+  );
   private readonly root: HTMLElement;
   private canvas: HTMLCanvasElement;
   private readonly touchInput: TouchInput;
@@ -290,10 +298,16 @@ export class MobileControls {
           controlId: meta.id,
         });
         btn.classList.add("active");
-        this.touchInput.pressAction(meta.action, e.pointerId);
+        if (meta.id === "strafeLock") this.shieldGesture.down(e.pointerId);
+        else this.touchInput.pressAction(meta.action, e.pointerId);
       },
       { signal }
     );
+
+    if (meta.id === "strafeLock") {
+      btn.addEventListener("pointerup", (e) => this.shieldGesture.up(e.pointerId), { signal });
+      btn.addEventListener("pointercancel", (e) => this.shieldGesture.cancel(e.pointerId), { signal });
+    }
 
     btn.addEventListener(
       "lostpointercapture",
@@ -426,6 +440,9 @@ export class MobileControls {
   }
 
   private releaseButtonPointer(pointerId: number): void {
+    if (this.activeButtonPointers.get(pointerId)?.controlId === "strafeLock") {
+      this.shieldGesture.cancel(pointerId);
+    }
     const entry = this.activeButtonPointers.get(pointerId);
     if (!entry) return;
 
@@ -491,6 +508,7 @@ export class MobileControls {
   }
 
   public releaseAllPointers(): void {
+    this.shieldGesture.cancelAll();
     this.activeLookPointerId = null;
     this.releaseJoystick();
     for (const entry of this.activeButtonPointers.values()) {

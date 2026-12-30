@@ -1263,7 +1263,7 @@ export class HUDManager {
   public setStatusValues(
     hpRatio: number,
     staminaRatio: number,
-    sharedRatio: number,
+    _sharedRatio: number,
     souls?: number
   ): void {
     const clampPct = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;

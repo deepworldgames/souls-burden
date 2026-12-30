@@ -1,4 +1,6 @@
 import { Scene, type AbstractMesh } from "@babylonjs/core";
+import { TrainingEnemy } from "../combat/TrainingEnemy";
+import { TrainingEnemyView } from "../combat/TrainingEnemyView";
 import type { CharacterBodyType } from "../characters/CharacterAssetProfile";
 import { PlayerCharacterController } from "../characters/PlayerCharacterController";
 import { FreeCameraController } from "../camera/FreeCameraController";
@@ -34,6 +36,7 @@ export class ArenaScene extends BaseScene {
 
   private cameraController: FreeCameraController | null = null;
   private player: PlayerCharacterController | null = null;
+  private enemyView: TrainingEnemyView | null = null;
   private materials: ArenaMaterials | null = null;
   private terrain: ArenaTerrain | null = null;
   private templeMaterials: TempleMaterials | null = null;
@@ -107,6 +110,9 @@ export class ArenaScene extends BaseScene {
     this.cameraController.setFollowTarget(this.player.getPosition());
     await this.player.attachCharacterVisual(this.core.assets, "male");
     if (this.disposed) return;
+    const feet = this.player.feet;
+    this.player.encounter = new TrainingEnemy(feet.x, feet.z + 4);
+    this.enemyView = new TrainingEnemyView(scene, feet.y);
 
     // 6. Dynamic dual-backend (WGSL / GLSL) atmospheric sky, dust motes & lighting
     this.sky = new AtmosphericSky(
@@ -201,6 +207,7 @@ export class ArenaScene extends BaseScene {
     const input = this.core.input;
 
     this.player?.updateVisuals(deltaSec);
+    if (this.player?.encounter) this.enemyView?.sync(this.player.encounter);
     this.cameraController?.update(deltaSec, input);
     this.sky?.update(deltaSec);
     this.lighting?.update(deltaSec);
@@ -399,6 +406,8 @@ export class ArenaScene extends BaseScene {
     this.boundary?.dispose();
     this.terrain?.dispose();
 
+    this.enemyView?.dispose();
+    this.enemyView = null;
     this.player?.dispose();
     this.player = null;
     this.arenaPrimaryShadowCasters = [];

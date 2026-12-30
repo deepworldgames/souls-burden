@@ -10,19 +10,22 @@ export const SHIELD = {
   physicalBlock: 0.9, stability: 55, raise: 0.15, impact: 0.25, guardBroken: 1.5,
   parry: { cost: 12, startup: 0.12, active: 0.16, success: 0.5, failure: 0.45, cooldown: 0.4 },
 };
+export const RIPOSTE = { duration: 1.3, hitAt: 0.6, multiplier: 3 };
+// Placeholder until the RPG attribute system exposes character strength.
+export const ATTRIBUTES = { strength: 10 };
 export const STAMINA = { max: 100, regen: 35, delay: 0.8, blockingRate: 0.3, recovered: 25 };
 
 export type CombatState =
   | "CombatIdle" | "AttackPress" | "LightAttack" | "HeavyCharge" | "HeavyAttack" | "Recovery"
   | "BlockStart" | "Blocking" | "BlockImpact" | "ParryStart" | "ParryActive" | "ParrySuccess"
-  | "ParryFailure" | "GuardBroken" | "Exhausted";
+  | "ParryFailure" | "GuardBroken" | "Exhausted" | "CriticalRiposte";
 
 export interface CombatInput {
   attackPressed?: boolean; attackDown?: boolean; blockDown?: boolean; parryPressed?: boolean;
-  cancelPressed?: boolean; canAct?: boolean; hasWeapon?: boolean; hasShield?: boolean;
+  cancelPressed?: boolean; riposteReady?: boolean; canAct?: boolean; hasWeapon?: boolean; hasShield?: boolean;
 }
 export interface IncomingAttack { damage: number; fromFront: boolean; parryable: boolean }
-export interface AttackOutcome { result: "parried" | "blocked" | "guardBroken" | "hit"; damage: number }
+export interface AttackOutcome { result: "parried" | "blocked" | "guardBroken" | "hit" | "immune"; damage: number }
 
 const FREE: readonly CombatState[] = ["CombatIdle", "BlockStart", "Blocking", "Exhausted"];
 
@@ -37,12 +40,14 @@ export class CombatStateMachine {
   private cooldown = 0;
   private recoveryTime = 0;
   private hitbox = false;
+  private criticalDone = false;
   private readonly hits = new Set<string>();
 
   get busy(): boolean { return !FREE.includes(this.state); }
 
   get moveScale(): number {
     if (this.state === "CombatIdle") return 1;
+    if (["ParryStart", "ParryActive", "ParrySuccess", "CriticalRiposte"].includes(this.state)) return 0;
     return ["HeavyCharge", "BlockStart", "Blocking", "BlockImpact", "Exhausted"].includes(this.state) ? 0.4 : 0.1;
   }
 
@@ -66,6 +71,7 @@ export class CombatStateMachine {
   }
 
   receiveAttack(attack: IncomingAttack): AttackOutcome {
+    if (this.state === "CriticalRiposte") return { result: "immune", damage: 0 };
     if (attack.fromFront && attack.parryable && this.state === "ParryActive") {
       this.enter("ParrySuccess");
       return { result: "parried", damage: 0 };
@@ -84,6 +90,13 @@ export class CombatStateMachine {
     if (!this.hitboxActive || this.hits.has(targetId)) return 0;
     this.hits.add(targetId);
     return SWORD.damage * (this.state === "HeavyAttack" ? SWORD.charge[this.chargeLevel]![1] : 1);
+  }
+
+  /** Critical impact marker: returns damage once per riposte. */
+  takeCritical(): number {
+    if (this.state !== "CriticalRiposte" || this.criticalDone || this.time < RIPOSTE.hitAt) return 0;
+    this.criticalDone = true;
+    return SWORD.damage * RIPOSTE.multiplier * (1 + ATTRIBUTES.strength / 100);
   }
 
   private step(_dt: number, input: CombatInput): void {
@@ -109,7 +122,7 @@ export class CombatStateMachine {
       case "AttackPress":
         if (!attackDown) {
           this.spend(SWORD.lightCost);
-          return this.swing("LightAttack");
+          return this.swing(input.riposteReady ? "CriticalRiposte" : "LightAttack");
         }
         this.held += _dt;
         if (this.held + 1e-9 >= SWORD.charge[0][0] && this.stamina >= SWORD.heavyCost) {
@@ -128,6 +141,9 @@ export class CombatStateMachine {
         }
         this.held += _dt;
         this.chargeLevel = SWORD.charge.filter(([seconds]) => this.held + 1e-9 >= seconds).length - 1;
+        return;
+      case "CriticalRiposte":
+        if (this.time >= RIPOSTE.duration) this.finish();
         return;
       case "LightAttack":
         if (this.time >= SWORD.light.duration) this.recover(SWORD.light.recovery);
@@ -167,7 +183,8 @@ export class CombatStateMachine {
     this.time = 0;
     this.onEvent?.(state);
   }
-  private swing(state: "LightAttack" | "HeavyAttack"): void {
+  private swing(state: "LightAttack" | "HeavyAttack" | "CriticalRiposte"): void {
+    this.criticalDone = false;
     this.hits.clear();
     this.enter(state);
   }
