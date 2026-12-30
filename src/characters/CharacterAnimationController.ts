@@ -564,7 +564,8 @@ export class CharacterAnimationController {
       if (bname === "pelvis") {
         joint.node.position.set(
           joint.bindPositionX + this.currentPelvisX,
-          joint.bindPositionY + this.currentPelvisY,
+          joint.bindPositionY + this.currentPelvisY +
+            ((this.combatOverlay?.pelvisY?.[0] ?? 0) - this.currentPelvisY) * (this.combatOverlay?.pelvisY?.[3] ?? 0),
           joint.bindPositionZ + this.currentPelvisZ
         );
       }

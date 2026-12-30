@@ -8,6 +8,8 @@ import {
   type Mesh,
   type Scene,
 } from "@babylonjs/core";
+import { POSES } from "../combat/CombatPoses";
+import { BladeTrail } from "../combat/BladeTrail";
 import type { TrainingEnemy } from "../combat/TrainingEnemy";
 import { CombatStateMachine } from "../combat/CombatStateMachine";
 import { CombatAnimator } from "../combat/CombatAnimator";
@@ -240,7 +242,8 @@ export class PlayerCharacterController {
   private attachGeneration = 0;
   private equipment: EquipmentController | null = null;
   public readonly combat = new CombatStateMachine();
-  private readonly combatAnimator = new CombatAnimator();
+  private readonly combatAnimator = new CombatAnimator(POSES);
+  private bladeTrail: BladeTrail | null = null;
   public encounter: TrainingEnemy | null = null;
   public get feet(): Vector3 { return this.visualRoot.position; }
 
@@ -858,7 +861,17 @@ export class PlayerCharacterController {
 
     // 3. Drive single-writer Skeleton Animation + Foot Placement Controller
     const armed = Boolean(this.equipment?.isEquipped("mainHand") || this.equipment?.isEquipped("offHand"));
-    this.combatAnimator.update(dt, this.combat, armed);
+    const foe = this.encounter, here = this.getPosition();
+    const angle = foe ? Math.atan2(foe.x - here.x, foe.z - here.z) - this.facingYaw : 0;
+    const near = foe !== null && Math.hypot(foe.x - here.x, foe.z - here.z) < 8;
+    this.combatAnimator.update(dt, this.combat, armed, {
+      walk: blendSample.walkWeight,
+      run: blendSample.runWeight,
+      sprint: blendSample.sprintWeight,
+      phase: blendSample.cyclePhase,
+      speed: motion.actualHorizontalSpeed,
+      lookYaw: near ? Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(angle), Math.cos(angle)))) : 0,
+    });
     if (this.animationController) this.animationController.combatOverlay = this.combatAnimator.overlay;
     const staminaBar = typeof document !== "undefined" ? document.getElementById("hud-stamina-fill") : null;
     if (staminaBar) {
@@ -873,6 +886,8 @@ export class PlayerCharacterController {
       blendSample,
       this.heightSampler
     );
+    this.bladeTrail ??= new BladeTrail(this.scene);
+    this.bladeTrail.update(dt, this.equipment?.getMount("mainHand") ?? null, this.combatAnimator.trail);
   }
 
   private updatePhysicalCrouchState(dt: number): void {
@@ -1201,6 +1216,7 @@ export class PlayerCharacterController {
     if (this.disposed) return;
     this.disposed = true;
     this.attachGeneration++;
+    this.bladeTrail?.dispose();
     this.programmaticCommand = null;
     this.detachCharacterVisual();
     this.savedMorphState = null;

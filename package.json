@@ -12,7 +12,13 @@
     "preview": "vite preview --host",
     "test:character": "node scripts/run-character-tests.mjs",
     "test:equipment": "node --test scripts/test-equipment.mjs",
-    "test:combat": "node --experimental-strip-types --test scripts/test-combat.mjs scripts/test-riposte.mjs"
+    "test:combat": "node --experimental-strip-types --test scripts/test-combat.mjs scripts/test-riposte.mjs scripts/test-animation.mjs",
+    "generate:poses": "node scripts/generate-combat-poses.mjs",
+    "predev": "npm run generate:poses",
+    "prebuild": "npm run generate:poses",
+    "prebuild:analyze": "npm run generate:poses",
+    "pretypecheck": "npm run generate:poses",
+    "pretest:combat": "npm run generate:poses"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",

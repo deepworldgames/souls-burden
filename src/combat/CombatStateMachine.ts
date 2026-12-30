@@ -1,7 +1,7 @@
 // Lógica pura de combate (sem Babylon nem DOM), testável com node --test.
 export const SWORD = {
   damage: 30, lightCost: 14, heavyCost: 24, cancelCost: 6,
-  light: { duration: 0.45, hit: [0.16, 0.3], recovery: 0.22 },
+  light: { duration: 0.5, hit: [0.18, 0.34], recovery: 0.3, comboAt: 0.4 },
   heavy: { duration: 0.55, hit: [0.14, 0.32], recovery: 0.45 },
   /** [segundos segurando, multiplicador de dano, multiplicador de stamina] */
   charge: [[0.3, 1.25, 1], [0.85, 1.55, 1.2], [1.45, 1.9, 1.45]] as const,
@@ -16,7 +16,7 @@ export const ATTRIBUTES = { strength: 10 };
 export const STAMINA = { max: 100, regen: 35, delay: 0.8, blockingRate: 0.3, recovered: 25 };
 
 export type CombatState =
-  | "CombatIdle" | "AttackPress" | "LightAttack" | "HeavyCharge" | "HeavyAttack" | "Recovery"
+  | "CombatIdle" | "AttackPress" | "LightAttack" | "LightAttack2" | "HeavyCharge" | "HeavyAttack" | "Recovery"
   | "BlockStart" | "Blocking" | "BlockImpact" | "ParryStart" | "ParryActive" | "ParrySuccess"
   | "ParryFailure" | "GuardBroken" | "Exhausted" | "CriticalRiposte";
 
@@ -41,6 +41,8 @@ export class CombatStateMachine {
   private recoveryTime = 0;
   private hitbox = false;
   private criticalDone = false;
+  private queued = false;
+  private comboOpen = false;
   private readonly hits = new Set<string>();
 
   get busy(): boolean { return !FREE.includes(this.state); }
@@ -52,7 +54,7 @@ export class CombatStateMachine {
   }
 
   get hitboxActive(): boolean {
-    const window = this.state === "LightAttack" ? SWORD.light.hit : this.state === "HeavyAttack" ? SWORD.heavy.hit : null;
+    const window = this.state === "LightAttack" || this.state === "LightAttack2" ? SWORD.light.hit : this.state === "HeavyAttack" ? SWORD.heavy.hit : null;
     return window !== null && this.time >= window[0]! && this.time <= window[1]!;
   }
 
@@ -82,6 +84,8 @@ export class CombatStateMachine {
       this.enter(broken ? "GuardBroken" : "BlockImpact");
       return { result: broken ? "guardBroken" : "blocked", damage: attack.damage * (1 - SHIELD.physicalBlock) };
     }
+    this.comboOpen = false;
+    this.queued = false;
     this.recover(0.4);
     return { result: "hit", damage: attack.damage };
   }
@@ -146,12 +150,27 @@ export class CombatStateMachine {
         if (this.time >= RIPOSTE.duration) this.finish();
         return;
       case "LightAttack":
+        if (input.attackPressed && canAct && hasWeapon) this.queued = true;
+        if (this.queued && this.time >= SWORD.light.comboAt && this.stamina >= SWORD.lightCost) {
+          this.spend(SWORD.lightCost);
+          return this.swing("LightAttack2");
+        }
+        if (this.time >= SWORD.light.duration) {
+          this.comboOpen = true;
+          this.recover(SWORD.light.recovery);
+        }
+        return;
+      case "LightAttack2":
         if (this.time >= SWORD.light.duration) this.recover(SWORD.light.recovery);
         return;
       case "HeavyAttack":
         if (this.time >= SWORD.heavy.duration) this.recover(SWORD.heavy.recovery);
         return;
       case "Recovery":
+        if (this.comboOpen && input.attackPressed && canAct && hasWeapon && this.stamina >= SWORD.lightCost) {
+          this.spend(SWORD.lightCost);
+          return this.swing("LightAttack2");
+        }
         if (this.time >= this.recoveryTime) this.finish();
         return;
       case "BlockImpact":
@@ -183,8 +202,9 @@ export class CombatStateMachine {
     this.time = 0;
     this.onEvent?.(state);
   }
-  private swing(state: "LightAttack" | "HeavyAttack" | "CriticalRiposte"): void {
+  private swing(state: "LightAttack2" | "LightAttack" | "HeavyAttack" | "CriticalRiposte"): void {
     this.criticalDone = false;
+    this.queued = this.comboOpen = false;
     this.hits.clear();
     this.enter(state);
   }
@@ -193,6 +213,7 @@ export class CombatStateMachine {
     this.enter("Recovery");
   }
   private finish(): void {
+    this.queued = this.comboOpen = false;
     this.enter(this.stamina <= 0 ? "Exhausted" : "CombatIdle");
   }
   private spend(cost: number): void {

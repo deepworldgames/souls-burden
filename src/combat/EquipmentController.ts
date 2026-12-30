@@ -52,6 +52,10 @@ export class EquipmentController {
     }
   }
 
+  public getMount(slot: EquipmentSlot): TransformNode | null {
+    return this.isEquipped(slot) ? this.mounts.get(slot) ?? null : null;
+  }
+
   public isEquipped(slot: EquipmentSlot): boolean {
     return !this.unequipped.has(slot);
   }
