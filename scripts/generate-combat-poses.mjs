@@ -6,7 +6,7 @@ const MODEL = "public/assets/characters/base/male/sb_humanoid_male_rebuilt_v4.gl
 const OUTPUT = "src/combat/CombatPoses.ts";
 const force = process.argv.includes("--force");
 if (!fs.existsSync(MODEL)) throw new Error("GLB humanoide não encontrado: " + MODEL);
-if (!force && fs.existsSync(OUTPUT) && !fs.readFileSync(OUTPUT, "utf8").includes("POSES_PLACEHOLDER")) {
+if (!force && fs.existsSync(OUTPUT) && fs.readFileSync(OUTPUT, "utf8").includes("POSE_GENERATOR_REVISION = 2")) {
   process.exit(0);
 }
 
