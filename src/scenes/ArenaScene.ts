@@ -56,7 +56,6 @@ export class ArenaScene extends BaseScene {
   private diagAbort = new AbortController();
   private diagVisible = false;
   private diagRefreshAccum = 0;
-  private staminaHudEl: HTMLDivElement | null = null;
 
   public async initialize(): Promise<void> {
     const engine = this.core.renderer.getEngine();
@@ -108,7 +107,6 @@ export class ArenaScene extends BaseScene {
     this.cameraController.setFollowTarget(this.player.getPosition());
     await this.player.attachCharacterVisual(this.core.assets, "male");
     if (this.disposed) return;
-    this.mountStaminaHud();
 
     // 6. Dynamic dual-backend (WGSL / GLSL) atmospheric sky, dust motes & lighting
     this.sky = new AtmosphericSky(
@@ -277,56 +275,6 @@ export class ArenaScene extends BaseScene {
     this.cameraController?.resetView();
   }
 
-  private mountStaminaHud(): void {
-    if (typeof document === "undefined" || this.staminaHudEl) return;
-    document.getElementById("sb-arena-stamina-hud")?.remove();
-
-    const root = document.createElement("div");
-    root.id = "sb-arena-stamina-hud";
-    root.style.position = "fixed";
-    root.style.top = "16px";
-    root.style.right = "18px";
-    root.style.width = "min(220px, 38vw)";
-    root.style.zIndex = "24";
-    root.style.pointerEvents = "none";
-    root.style.fontFamily = "var(--font-mono, monospace)";
-    root.style.color = "#e5e7eb";
-    root.style.textShadow = "0 1px 3px rgba(0,0,0,.9)";
-
-    const label = document.createElement("div");
-    label.textContent = "STAMINA";
-    label.style.fontSize = "10px";
-    label.style.fontWeight = "700";
-    label.style.letterSpacing = ".16em";
-    label.style.marginBottom = "5px";
-
-    const track = document.createElement("div");
-    track.style.height = "9px";
-    track.style.overflow = "hidden";
-    track.style.borderRadius = "999px";
-    track.style.border = "1px solid rgba(226,232,240,.55)";
-    track.style.background = "rgba(8,12,16,.78)";
-    track.style.boxShadow = "0 2px 8px rgba(0,0,0,.45)";
-
-    const fill = document.createElement("div");
-    fill.id = "hud-stamina-fill";
-    fill.style.width = "100%";
-    fill.style.height = "100%";
-    fill.style.borderRadius = "inherit";
-    fill.style.background = "linear-gradient(90deg,#8b9e42,#bed65c)";
-    fill.style.transition = "width 80ms linear, opacity 120ms linear";
-
-    track.appendChild(fill);
-    root.append(label, track);
-    document.body.appendChild(root);
-    this.staminaHudEl = root;
-  }
-
-  private unmountStaminaHud(): void {
-    this.staminaHudEl?.remove();
-    this.staminaHudEl = null;
-  }
-
   private refreshShadowCasters(): void {
     if (!this.lighting) return;
     const playerCasters = this.player?.getShadowCasters() ?? [];
@@ -440,7 +388,6 @@ export class ArenaScene extends BaseScene {
   public override dispose(): void {
     super.dispose();
     this.unmountDiagnosticsPanel();
-    this.unmountStaminaHud();
     this.lighting?.dispose();
     this.atmosphericDetails?.dispose();
     this.sky?.dispose();
