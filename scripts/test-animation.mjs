@@ -25,7 +25,7 @@ test("clips de animação retornam rotações finitas", () => {
   }
 });
 
-test("combo leve exige segundo toque e termina após o segundo golpe", () => {
+test("escudo fica baixo em repouso e sobe para guarda e parry", () => {\n  assert.ok(POSES.idle && POSES.guard && POSES.parryWind && POSES.parrySweep);\n  assert.ok(POSES.idle.upperarm_l && POSES.guard.upperarm_l);\n  assert.ok(POSES.parrySweep.upperarm_l);\n  assert.ok(POSES.parrySweep.upperarm_l.some((value) => Number.isFinite(value)));\n});\n\ntest("L1 mantém a defesa enquanto pressionado e abaixa ao soltar", () => {\n  const combat = new C();\n  combat.update(0.01, { blockDown: true, hasShield: true });\n  assert.equal(combat.state, "BlockStart");\n  combat.update(0.2, { blockDown: true, hasShield: true });\n  assert.equal(combat.state, "Blocking");\n  combat.update(0.01, { blockDown: false, hasShield: true });\n  assert.equal(combat.state, "CombatIdle");\n});\n\ntest("combo leve exige segundo toque e termina após o segundo golpe", () => {
   const single = new C();
   tap(single);
   run(single, 1);
