@@ -11,7 +11,7 @@ export const CLIPS: Record<string, Keys> = {
   LightAttack2: [[0,"l1End"], [0.12,"l2Wind"], [0.2,"l2Mid"], [0.27,"l2Hit"], [0.37,"l2End"], [0.5,"l2End"]],
   HeavyCharge: [[0,"ready"], [0.4,"heavyMid"], [0.9,"heavyHigh"]],
   HeavyAttack: [[0,"heavyHigh"], [0.1,"heavyMid"], [0.22,"heavyHit"], [0.34,"heavyEnd"], [0.55,"heavyEnd"]],
-  CombatIdle: [[0,"idle"]], Recovery: [[0,"idle"]],
+  Recovery: [[0,"idle"]],
   BlockStart: [[0,"guard"]], Blocking: [[0,"guard"]], BlockImpact: [[0,"impact"], [0.25,"guard"]],
   ParryStart: [[0,"ready"], [0.12,"parryWind"]],
   ParryActive: [[0,"parryWind"], [0.1,"parrySweep"]],
