@@ -13,7 +13,8 @@ if (!force && fs.existsSync(OUTPUT) && fs.readFileSync(OUTPUT, "utf8").includes(
 const SIDE = [[0.38,0.76,0.15], [0.8,0,0.6]];
 // nome: [punho, direção da lâmina, centro do escudo, face do escudo, giro, inclinação, joelhos, passada]
 const TARGETS = {
-  idle: [[-0.3,1.05,0.25],[0.1,0.7,0.7], [0.34,0.76,0.18],[0.25,0,0.97], -0.12,0.04,0.04,0],\n  ready: [[-0.3,1.05,0.25],[0.1,0.7,0.7], [0.34,0.76,0.18],[0.25,0,0.97], -0.12,0.04,0.04,0],
+  idle: [[-0.3,1.05,0.25],[0.1,0.7,0.7], [0.34,0.76,0.18],[0.25,0,0.97], -0.12,0.04,0.04,0],
+  ready: [[-0.3,1.05,0.25],[0.1,0.7,0.7], [0.34,0.76,0.18],[0.25,0,0.97], -0.12,0.04,0.04,0],
   carry: [[-0.38,0.98,0.05],[-0.1,-0.35,-0.93], ...SIDE, 0,0.3,0,0],
   guard: [[-0.36,1.05,0.1],[0,0.5,0.85], [0.08,1.22,0.48],[0,0,1], -0.22,0.12,0.12,0.04],
   impact: [[-0.38,1.05,0.05],[0,0.6,0.8], [0.1,1.28,0.3],[0,0.15,1], -0.4,-0.08,0.32,0.18],
@@ -44,13 +45,17 @@ const restFoot = footY(solveSkeleton({}));
 
 function body(twist, lean, knees, stride) {
   const pose = {};
-  for (const bone of ["spine_01", "spine_02", "spine_03"]) pose[bone] = [lean / 3, twist / 3.6, 0];
-  pose.pelvis = [0, twist / 6, 0];
-  pose.neck = [-lean / 3, -twist / 2, 0];
-  pose.head = [-lean / 4, -twist / 2, 0];
+  // Distribui a inclinação e a rotação pela lombar, tórax e caixa torácica,
+  // evitando que o tronco inteiro funcione como uma peça rígida.
+  pose.spine_01 = [lean * 0.22, twist * 0.18, 0];
+  pose.spine_02 = [lean * 0.34, twist * 0.28, 0];
+  pose.spine_03 = [lean * 0.44, twist * 0.40, 0];
+  pose.pelvis = [lean * 0.08, twist * 0.14, 0];
+  pose.neck = [-lean * 0.42, -twist * 0.48, 0];
+  pose.head = [-lean * 0.28, -twist * 0.38, 0];
   for (const [side, step] of [["l", -stride], ["r", stride]]) {
     const thigh = -knees + step;
-    pose["thigh_" + side] = [thigh, -twist / 6, 0];
+    pose["thigh_" + side] = [thigh, -twist * 0.12, 0];
     pose["calf_" + side] = [2 * knees, 0, 0];
     pose["foot_" + side] = [-(thigh + 2 * knees), 0, 0];
   }
