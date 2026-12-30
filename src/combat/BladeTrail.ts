@@ -33,8 +33,8 @@ export class BladeTrail {
     material.disableLighting = true;
     material.emissiveColor = Color3.White();
     material.backFaceCulling = false;
-    material.useVertexColor = true;
-    material.useVertexAlpha = true;
+    this.mesh.useVertexColors = true;
+    this.mesh.useVertexAlpha = true;
     this.mesh.material = material;
     this.mesh.hasVertexAlpha = true;
     this.mesh.isPickable = false;
