@@ -145,9 +145,6 @@ for (const [name, [grip, blade, center, normal, ...torso]] of Object.entries(TAR
 }
 fs.mkdirSync("src/combat", { recursive: true });
 fs.writeFileSync(OUTPUT,
-  "// Gerado por scripts/generate-combat-poses.mjs. Não editar à mão.
-" +
-  "export const POSE_GENERATOR_REVISION = 3;
-" +
-  "export const POSES: Record<string, Record<string, number[]>> = " + JSON.stringify(poses) + ";
-");
+  "// Gerado por scripts/generate-combat-poses.mjs. Não editar à mão.\n" +
+  "export const POSE_GENERATOR_REVISION = 3;\n" +
+  "export const POSES: Record<string, Record<string, number[]>> = " + JSON.stringify(poses) + ";\n");
