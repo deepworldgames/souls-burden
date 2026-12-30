@@ -5,11 +5,13 @@ export class ShieldGesture {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pointerId: number | null = null;
   private holding = false;
+  private readonly parry: () => void;
+  private readonly block: (pressed: boolean) => void;
 
-  constructor(
-    private readonly parry: () => void,
-    private readonly block: (pressed: boolean) => void
-  ) {}
+  constructor(parry: () => void, block: (pressed: boolean) => void) {
+    this.parry = parry;
+    this.block = block;
+  }
 
   down(pointerId: number): void {
     if (this.pointerId !== null) return;
