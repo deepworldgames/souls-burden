@@ -6,7 +6,7 @@ export const GameConfig = {
   project: {
     studio: "Deepworld Games",
     title: "Soul's Burden",
-    module: "02D.9 — Character Mesh Cleanup & Deformation Repair",
+    module: "02D.10.1 — Axillary Deformation, Natural Arm Animation & Male Eye Alignment",
     version: "0.2.18",
   },
   loop: {
