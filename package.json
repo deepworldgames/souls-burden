@@ -11,7 +11,8 @@
     "build:analyze": "tsc --noEmit && vite build --mode production",
     "preview": "vite preview --host",
     "test:character": "node scripts/run-character-tests.mjs",
-    "test:equipment": "node --test scripts/test-equipment.mjs"
+    "test:equipment": "node --test scripts/test-equipment.mjs",
+    "test:combat": "node --experimental-strip-types --test scripts/test-combat.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",

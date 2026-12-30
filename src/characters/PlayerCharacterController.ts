@@ -8,6 +8,8 @@ import {
   type Mesh,
   type Scene,
 } from "@babylonjs/core";
+import { CombatStateMachine } from "../combat/CombatStateMachine";
+import { CombatAnimator } from "../combat/CombatAnimator";
 import { EquipmentController } from "../combat/EquipmentController";
 import type { AssetManager } from "../core/AssetManager";
 import { ArenaNavigation } from "../environment/ArenaNavigation";
@@ -236,6 +238,8 @@ export class PlayerCharacterController {
   private savedMorphState: Record<HumanoidMorphTargetId, number> | null = null;
   private attachGeneration = 0;
   private equipment: EquipmentController | null = null;
+  public readonly combat = new CombatStateMachine();
+  private readonly combatAnimator = new CombatAnimator();
 
   private glbActive = false;
   private colliderDebugVisible = false;
@@ -500,8 +504,18 @@ export class PlayerCharacterController {
     // 1. Gather Movement Intent (player input or showcase command)
     const cmd = this.programmaticCommand;
     const effectiveCamYaw = cmd?.cameraYaw ?? cameraYaw;
-    const rawMoveX = cmd ? cmd.moveX : input.getAxis("moveX");
-    const rawMoveY = cmd ? cmd.moveY : input.getAxis("moveY");
+    this.combat.update(dt, {
+      attackPressed: !cmd && input.isActionJustPressed("primaryAction"),
+      attackDown: !cmd && input.isActionDown("primaryAction"),
+      blockDown: !cmd && input.isActionDown("secondaryAction"),
+      parryPressed: !cmd && input.isActionJustPressed("parry"),
+      cancelPressed: !cmd && input.isActionJustPressed("dodge"),
+      canAct: this.grounded && this.evasionAction === "none",
+      hasWeapon: this.equipment?.isEquipped("mainHand") ?? false,
+      hasShield: this.equipment?.isEquipped("offHand") ?? false,
+    });
+    const rawMoveX = (cmd ? cmd.moveX : input.getAxis("moveX")) * this.combat.moveScale;
+    const rawMoveY = (cmd ? cmd.moveY : input.getAxis("moveY")) * this.combat.moveScale;
     const inputMag = Math.min(1, Math.hypot(rawMoveX, rawMoveY));
     const hasMoveInput = inputMag > this.cfg.inputDeadzone;
 
@@ -518,10 +532,10 @@ export class PlayerCharacterController {
     }
 
     const walkModifier = cmd ? Boolean(cmd.walkMode) : input.isActionDown("walkToggle");
-    const sprintHeld = cmd ? Boolean(cmd.sprint) : input.isActionDown("sprint");
+    const sprintHeld = this.combat.state === "CombatIdle" && (cmd ? Boolean(cmd.sprint) : input.isActionDown("sprint"));
     const holdStrafe = !cmd && input.isActionDown("secondaryAction");
-    const jumpPressed = cmd ? Boolean(cmd.jump) : input.isActionJustPressed("jump");
-    const dodgePressed = cmd ? Boolean(cmd.dodge) : input.isActionJustPressed("dodge");
+    const jumpPressed = !this.combat.busy && (cmd ? Boolean(cmd.jump) : input.isActionJustPressed("jump"));
+    const dodgePressed = !this.combat.busy && (cmd ? Boolean(cmd.dodge) : input.isActionJustPressed("dodge"));
 
     this.strafeActive = this.strafeToggled || holdStrafe;
     this.walkMode = walkModifier;
@@ -835,6 +849,15 @@ export class PlayerCharacterController {
     const advSnap = this.advancedLocomotion.update(dt, motion, blendSample.supportFoot);
 
     // 3. Drive single-writer Skeleton Animation + Foot Placement Controller
+    const armed = Boolean(this.equipment?.isEquipped("mainHand") || this.equipment?.isEquipped("offHand"));
+    this.combatAnimator.update(dt, this.combat, armed);
+    if (this.animationController) this.animationController.combatOverlay = this.combatAnimator.overlay;
+    const staminaBar = typeof document !== "undefined" ? document.getElementById("hud-stamina-fill") : null;
+    if (staminaBar) {
+      staminaBar.style.width = `${this.combat.stamina}%`;
+      const spent = this.combat.state === "Exhausted" || this.combat.state === "GuardBroken";
+      staminaBar.style.opacity = spent ? "0.4" : "1";
+    }
     this.animationController?.updateAdvanced(
       dt,
       motion,

@@ -549,10 +549,12 @@ export class CharacterAnimationController {
       }
 
       if (joint.node.rotationQuaternion) {
+        const layer = this.combatOverlay?.[bname];
+        const mix = (base: number, i: number) => (layer ? base + (layer[i]! - base) * layer[3]! : base);
         Quaternion.RotationYawPitchRollToRef(
-          joint.currentRy,
-          joint.currentRx,
-          joint.currentRz,
+          mix(joint.currentRy, 1),
+          mix(joint.currentRx, 0),
+          mix(joint.currentRz, 2),
           this.tmpDelta
         );
         joint.bindRotation.multiplyToRef(this.tmpDelta, this.tmpFinal);
@@ -602,6 +604,9 @@ export class CharacterAnimationController {
     }
     this.activeClipName = null;
   }
+
+  /** Camada de combate [rx, ry, rz, peso]; este controlador continua sendo o único a escrever nos ossos. */
+  public combatOverlay: Readonly<Record<string, readonly number[]>> | null = null;
 
   private captureBindPose(skeleton: Skeleton): void {
     const requiredSet = new Set<string>(HUMANOID_REQUIRED_BONES);

@@ -32,6 +32,12 @@ jobs:
       - name: Character regression tests
         run: npm run test:character
 
+      - name: Equipment regression tests
+        run: npm run test:equipment
+
+      - name: Combat regression tests
+        run: npm run test:combat
+
       - name: TypeScript validation
         run: npm run typecheck
 

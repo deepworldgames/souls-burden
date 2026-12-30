@@ -1,6 +1,7 @@
 export type InputAction =
   | "interact"
   | "toggleEquipment"
+  | "parry"
   | "sprint"
   | "walkToggle"
   | "crouch"
@@ -42,6 +43,7 @@ export const DEFAULT_KEYBOARD_BINDINGS: KeyboardBindingMap = {
   actions: {
     interact: ["KeyE"],
     toggleEquipment: ["KeyR"],
+    parry: ["KeyF"],
     sprint: ["ShiftLeft", "ShiftRight"],
     walkToggle: ["AltLeft", "AltRight"],
     crouch: ["KeyC"],
@@ -69,11 +71,10 @@ export const DEFAULT_GAMEPAD_BINDINGS: GamepadBindingMap = {
     dodge: 1, // B / Circle
     crouch: 2, // X / Square
     jump: 3, // Y / Triangle
-    strafeLock: 4, // LB / L1
     descend: 4, // LB / L1 (free-flight only)
-    ascend: 5, // RB / R1
-    secondaryAction: 6, // LT / L2
-    primaryAction: 7, // RT / R2
+    secondaryAction: 4, // LB / L1: defesa
+    parry: 6, // LT / L2
+    primaryAction: 5, // RB / R1: ataque
     cycleQuality: 8, // Select / Share
     pause: 9, // Start / Options
     sprint: 10, // L3
