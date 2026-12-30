@@ -65,7 +65,6 @@ export class HUDManager {
   private statusBarEl: HTMLElement | null = null;
   private hpFillEl: HTMLElement | null = null;
   private staminaFillEl: HTMLElement | null = null;
-  private sharedFillEl: HTMLElement | null = null;
   private soulsValueEl: HTMLElement | null = null;
   private telemetryPanelEl: HTMLElement | null = null;
   private hintsEl: HTMLElement | null = null;
@@ -165,10 +164,6 @@ export class HUDManager {
               <div class="sb-bar-row sb-bar-stamina">
                 <span class="sb-bar-label">STAMINA</span>
                 <div class="sb-bar-track"><div id="hud-stamina-fill" class="sb-bar-fill" style="width: 100%"></div></div>
-              </div>
-              <div class="sb-bar-row sb-bar-shared">
-                <span class="sb-bar-label">SHARED</span>
-                <div class="sb-bar-track"><div id="hud-shared-fill" class="sb-bar-fill" style="width: 78%"></div></div>
               </div>
             </div>
             <div class="sb-souls-pill">
@@ -442,7 +437,7 @@ export class HUDManager {
 
                 <div class="sb-setting-row">
                   <div class="sb-setting-info">
-                    <label for="set-hud-status">Exibir Barra de Status (HP / Stamina / Shared)</label>
+                    <label for="set-hud-status">Exibir Barra de Status (HP / Stamina / Souls)</label>
                     <small>Mostra o painel compacto de status no canto superior esquerdo.</small>
                   </div>
                   <label class="sb-switch">
@@ -656,7 +651,6 @@ export class HUDManager {
     this.statusBarEl = document.getElementById("hud-status-bar");
     this.hpFillEl = document.getElementById("hud-hp-fill");
     this.staminaFillEl = document.getElementById("hud-stamina-fill");
-    this.sharedFillEl = document.getElementById("hud-shared-fill");
     this.soulsValueEl = document.getElementById("hud-souls-val");
     this.telemetryPanelEl = document.getElementById("hud-telemetry-panel");
     this.hintsEl = document.getElementById("hud-hints");
@@ -1275,7 +1269,6 @@ export class HUDManager {
     const clampPct = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
     if (this.hpFillEl) this.hpFillEl.style.width = clampPct(hpRatio);
     if (this.staminaFillEl) this.staminaFillEl.style.width = clampPct(staminaRatio);
-    if (this.sharedFillEl) this.sharedFillEl.style.width = clampPct(sharedRatio);
     if (souls !== undefined && this.soulsValueEl) {
       this.soulsValueEl.textContent = Math.max(0, Math.floor(souls)).toLocaleString("pt-BR");
     }
