@@ -124,24 +124,32 @@ export class CombatAnimator {
     bump("hand_r", 2, Math.sin(this.clock * 1.13) * 0.025);
     bump("neck", 1, gait.lookYaw * 0.4);
     bump("head", 1, gait.lookYaw * 0.6);
-    if (!moving || combat.state === "Blocking") return;
+    if (!moving) return;
     const swing = gait.walk * 0.09 + gait.run * 0.18 + gait.sprint * 0.3;
     const step = gait.phase * Math.PI * 2;
+    const blocking = combat.state === "Blocking";
+    const torsoScale = blocking ? 0.42 : 1;
+
+    // Mesmo com o escudo erguido, a caixa torácica acompanha a passada:
+    // o quadril lidera, o peito contrarroda e a cabeça estabiliza o olhar.
+    // A amplitude é reduzida na guarda para não deslocar a mão do escudo.
+    bump("spine_01", 1, -Math.sin(step) * swing * 0.08 * torsoScale);
+    bump("spine_02", 1, Math.sin(step) * swing * 0.18 * torsoScale);
+    bump("spine_03", 1, Math.sin(step) * swing * 0.26 * torsoScale);
+    bump("spine_01", 2, Math.cos(step) * swing * 0.08 * torsoScale);
+    bump("spine_02", 2, Math.cos(step) * swing * 0.13 * torsoScale);
+    bump("spine_03", 2, Math.cos(step) * swing * 0.16 * torsoScale);
+    bump("spine_02", 0, Math.cos(step * 2) * swing * 0.045 * torsoScale);
+    bump("spine_03", 0, Math.cos(step * 2) * swing * 0.06 * torsoScale);
+    bump("neck", 1, -Math.sin(step) * swing * 0.20 * torsoScale);
+    bump("head", 1, -Math.sin(step) * swing * 0.12 * torsoScale);
+
+    if (blocking) return;
+    // Braços e mãos acompanham a passada apenas fora da guarda ativa.
     bump("upperarm_r", 0, Math.sin(step) * swing);
     bump("lowerarm_r", 0, Math.sin(step - 0.7) * swing * 0.6);
     bump("hand_r", 0, Math.sin(step - 1.3) * swing * 0.4);
     bump("upperarm_l", 0, -Math.sin(step) * swing * 0.45);
     bump("lowerarm_l", 0, -Math.sin(step - 0.7) * swing * 0.25);
-    // O tórax acompanha o braço oposto e contrarroda em relação à pelve;
-    // a região superior inclina-se ligeiramente para a frente durante a passada.
-    bump("spine_01", 1, -Math.sin(step) * swing * 0.10);
-    bump("spine_02", 1, Math.sin(step) * swing * 0.22);
-    bump("spine_03", 1, Math.sin(step) * swing * 0.34);
-    bump("spine_01", 2, Math.cos(step) * swing * 0.10);
-    bump("spine_02", 2, Math.cos(step) * swing * 0.16);
-    bump("spine_03", 2, Math.cos(step) * swing * 0.20);
-    bump("spine_02", 0, gait.walk * 0.025 + gait.run * 0.055 + gait.sprint * 0.085 + Math.cos(step * 2) * swing * 0.08);
-    bump("spine_03", 0, gait.walk * 0.035 + gait.run * 0.065 + gait.sprint * 0.10 + Math.cos(step * 2) * swing * 0.10);
-    bump("neck", 1, -Math.sin(step) * swing * 0.35);
   }
 }
