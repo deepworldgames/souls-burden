@@ -550,7 +550,8 @@ export class CharacterAnimationController {
 
       if (joint.node.rotationQuaternion) {
         const layer = this.combatOverlay?.[bname];
-        const mix = (base: number, i: number) => (layer ? base + (layer[i]! - base) * layer[3]! : base);
+        const mix = (base: number, axis: number) =>
+          layer ? base + this.wrapAngle(layer[axis]! - base) * layer[3]! : base;
         Quaternion.RotationYawPitchRollToRef(
           mix(joint.currentRy, 1),
           mix(joint.currentRx, 0),

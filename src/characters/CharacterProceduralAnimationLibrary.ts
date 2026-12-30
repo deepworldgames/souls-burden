@@ -77,8 +77,8 @@ const WALK_THIGH_X:  readonly number[] = [-0.36, -0.23, 0.03, 0.30, 0.36, 0.14, 
 const WALK_CALF_X:   readonly number[] = [ 0.09,  0.26, 0.10, 0.18, 0.36, 0.66,  0.56,  0.14];
 const WALK_FOOT_X:   readonly number[] = [-0.16,  0.04, 0.02, 0.24, 0.18, 0.06, -0.06, -0.18];
 const WALK_TOE_X:    readonly number[] = [ 0.05,  0.00, 0.00,-0.26,-0.18,-0.04,  0.00,  0.06];
-const WALK_ARM_X:    readonly number[] = [ 0.25,  0.20, 0.02,-0.20,-0.28,-0.22,  0.00,  0.20];
-const WALK_ELBOW_X:  readonly number[] = [ 0.18,  0.22, 0.28, 0.38, 0.46, 0.40,  0.26,  0.20];
+const WALK_ARM_X:    readonly number[] = [ 0.36,  0.28, 0.02,-0.28,-0.40,-0.30,  0.00,  0.28];
+const WALK_ELBOW_X:  readonly number[] = [ 0.16,  0.20, 0.28, 0.44, 0.56, 0.46,  0.26,  0.18];
 const WALK_PELVIS_Y: readonly number[] = [-0.024,-0.036,0.012,0.003,-0.024,-0.036,0.012,0.003];
 
 const ARM_SPREAD_RAD = 0.12;
@@ -89,8 +89,8 @@ const RUN_THIGH_X:   readonly number[] = [-0.64, -0.37, 0.05, 0.46, 0.58, 0.21, 
 const RUN_CALF_X:    readonly number[] = [ 0.20,  0.54, 0.22, 0.30, 0.72, 1.22,  0.98,  0.28];
 const RUN_FOOT_X:    readonly number[] = [-0.20,  0.08, 0.04, 0.36, 0.24, 0.10, -0.08, -0.22];
 const RUN_TOE_X:     readonly number[] = [ 0.03,  0.00, 0.00,-0.34,-0.24,-0.06,  0.00,  0.05];
-const RUN_ARM_X:     readonly number[] = [ 0.58,  0.42,-0.05,-0.52,-0.66,-0.46,  0.05,  0.48];
-const RUN_ELBOW_X:   readonly number[] = [ 0.92,  1.00, 1.14, 1.32, 1.40, 1.26,  1.04,  0.92];
+const RUN_ARM_X:     readonly number[] = [ 0.68,  0.50,-0.04,-0.60,-0.78,-0.54,  0.06,  0.56];
+const RUN_ELBOW_X:   readonly number[] = [ 0.88,  0.98, 1.16, 1.38, 1.50, 1.34,  1.06,  0.90];
 const RUN_PELVIS_Y:  readonly number[] = [-0.048,-0.072,0.020,0.032,-0.048,-0.072,0.020,0.032];
 
 // Sprint cycle curves (aggressive forward drive, deep knee cycle & compact athletic arm pump)
@@ -98,8 +98,8 @@ const SPRINT_THIGH_X:  readonly number[] = [-0.84, -0.46, 0.09, 0.64, 0.74, 0.25
 const SPRINT_CALF_X:   readonly number[] = [ 0.24,  0.66, 0.26, 0.36, 0.92, 1.56,  1.26,  0.34];
 const SPRINT_FOOT_X:   readonly number[] = [-0.18,  0.10, 0.06, 0.44, 0.28, 0.12, -0.10, -0.24];
 const SPRINT_TOE_X:    readonly number[] = [ 0.03,  0.00, 0.00,-0.40,-0.28,-0.06,  0.00,  0.05];
-const SPRINT_ARM_X:    readonly number[] = [ 0.82,  0.58,-0.08,-0.78,-0.92,-0.64,  0.08,  0.70];
-const SPRINT_ELBOW_X:  readonly number[] = [ 1.12,  1.20, 1.36, 1.54, 1.60, 1.46,  1.24,  1.12];
+const SPRINT_ARM_X:    readonly number[] = [ 0.92,  0.66,-0.08,-0.86,-1.04,-0.72,  0.08,  0.78];
+const SPRINT_ELBOW_X:  readonly number[] = [ 1.08,  1.18, 1.38, 1.60, 1.68, 1.52,  1.24,  1.10];
 const SPRINT_PELVIS_Y: readonly number[] = [-0.058,-0.090,0.028,0.046,-0.058,-0.090,0.028,0.046];
 
 // Strafe lateral leg abduction/flexion curves
@@ -449,17 +449,17 @@ export class CharacterProceduralAnimationLibrary {
     const forwardLeanBase = wWalk * 0.085 + wRun * 0.25 + wSprint * 0.44;
     const forwardLean = forwardLeanBase * (1 - backW * 0.72) + backW * 0.06;
 
-    // Harmonic cycle waves for natural pelvic obliquity, axial twist & double-frequency step absorption
+    // Harmonic cycle waves aligned to heel-strike at pL=0 (left leg forward -> pelvis leads left, chest counter-rotates right)
     const dirSign = 1 - 2 * backPhaseMix; // +1 forward -> -1 backward smoothly
     const phaseRad = pL * Math.PI * 2;
-    const twistWave = Math.sin(phaseRad) * dirSign;
-    const twistLagWave = Math.sin(phaseRad - 0.28) * dirSign;
-    const hipDropWave = Math.cos(phaseRad);
-    const stepImpactWave = Math.sin(phaseRad * 2); // twice per full cycle (once per footstrike)
+    const twistWave = -Math.cos(phaseRad) * dirSign;
+    const twistLagWave = -Math.cos(phaseRad - 0.30) * dirSign;
+    const hipDropWave = Math.sin(phaseRad);
+    const stepImpactWave = Math.cos(phaseRad * 2); // twice per full cycle (peak absorption at each stance load)
 
-    const pelvisTwistAmp = wWalk * 0.085 + wRun * 0.145 + wSprint * 0.21;
-    const lateralSway = hipDropWave * (wWalk * 0.020 + wRun * 0.026 + wSprint * 0.030);
-    const stepPitchPulse = stepImpactWave * (wWalk * 0.016 + wRun * 0.030 + wSprint * 0.042);
+    const pelvisTwistAmp = wWalk * 0.105 + wRun * 0.165 + wSprint * 0.23;
+    const lateralSway = hipDropWave * (wWalk * 0.022 + wRun * 0.028 + wSprint * 0.032);
+    const stepPitchPulse = stepImpactWave * (wWalk * 0.018 + wRun * 0.032 + wSprint * 0.045);
 
     // True lateral Strafe biomechanics
     const safeLocalX = sanitizeFinite(blend.localX, 0, -1, 1);
@@ -498,10 +498,10 @@ export class CharacterProceduralAnimationLibrary {
     b.spine_02.rx = forwardLean * 0.24 + stepPitchPulse * 0.35;
     b.spine_03.rx = forwardLean * 0.16 + stepPitchPulse * 0.25;
 
-    const spineCounterYaw = -twistLagWave * pelvisTwistAmp * 1.18 - strafeHipYaw * 0.88;
-    b.spine_01.ry = spineCounterYaw * 0.26;
+    const spineCounterYaw = -twistLagWave * pelvisTwistAmp * 1.38 - strafeHipYaw * 0.88;
+    b.spine_01.ry = spineCounterYaw * 0.22;
     b.spine_02.ry = spineCounterYaw * 0.38;
-    b.spine_03.ry = spineCounterYaw * 0.36;
+    b.spine_03.ry = spineCounterYaw * 0.40;
 
     // Frontal S-curve counter-tilt keeps shoulders balanced over shifting hips
     b.spine_01.rz = -hipDropRoll * 0.46 - strafePelvisRoll * 0.22;
@@ -551,26 +551,30 @@ export class CharacterProceduralAnimationLibrary {
     const swingBack = wWalk * 0.14 + (wRun + wSprint) * 0.30;
     const shoulderBounce = stepImpactWave * (wRun * 0.022 + wSprint * 0.032);
 
-    // Active clavicles protract/retract (ry) with arm drive and cushion vertically (rz)
-    b.clavicle_l.ry = -lArmDrive * (0.14 + wSprint * 0.08);
-    b.clavicle_l.rz = -0.05 + wSprint * 0.03 - shoulderBounce;
-    b.upperarm_l.rx = lArmDrive - torsoPitch + swingBack;
-    b.upperarm_l.ry = -lArmDrive * (0.18 + wRun * 0.08 + wSprint * 0.10);
-    b.upperarm_l.rz = -armRestZ - Math.max(0, -lArmDrive) * 0.08;
-    b.lowerarm_l.rx = Math.max(0.18, lElbow * (0.76 + wMove * 0.24));
-    b.hand_l.rx = 0.08 + wSprint * 0.06 + lArmDrive * 0.08;
-    b.hand_l.ry = -lArmDrive * 0.025;
-    b.hand_l.rz = -lArmDrive * 0.018;
+    // Active clavicles protract/retract (ry) and elevate/cushion (rz) in true GLB rig coordinates:
+    // armDrive < 0 = arm swinging forward (+Z); clavicle_l.ry < 0 & clavicle_r.ry > 0 protract shoulders forward.
+    const lWristLag = sampleTierCurve(WALK_ARM_X, RUN_ARM_X, SPRINT_ARM_X, wWalk, wRun, wSprint, (pL + 0.90) % 1, (bPL + 0.10) % 1, backPhaseMix) * armSwingScale * backArmScale;
+    const rWristLag = sampleTierCurve(WALK_ARM_X, RUN_ARM_X, SPRINT_ARM_X, wWalk, wRun, wSprint, (pR + 0.90) % 1, (bPR + 0.10) % 1, backPhaseMix) * armSwingScale * backArmScale;
 
-    b.clavicle_r.ry = rArmDrive * (0.14 + wSprint * 0.08);
-    b.clavicle_r.rz = 0.05 - wSprint * 0.03 + shoulderBounce;
+    b.clavicle_l.ry = lArmDrive * (0.19 + wRun * 0.05 + wSprint * 0.09);
+    b.clavicle_l.rz = -0.045 + wSprint * 0.03 - lArmDrive * 0.075 - shoulderBounce;
+    b.upperarm_l.rx = lArmDrive - torsoPitch + swingBack;
+    b.upperarm_l.ry = lArmDrive * (0.20 + wRun * 0.09 + wSprint * 0.12);
+    b.upperarm_l.rz = -armRestZ - Math.max(0, -lArmDrive) * 0.07 + Math.max(0, lArmDrive) * 0.04;
+    b.lowerarm_l.rx = Math.max(0.16, lElbow * (0.78 + wMove * 0.22));
+    b.hand_l.rx = 0.06 + wSprint * 0.06 + lWristLag * 0.16;
+    b.hand_l.ry = lArmDrive * 0.045;
+    b.hand_l.rz = -lArmDrive * 0.032;
+
+    b.clavicle_r.ry = -rArmDrive * (0.19 + wRun * 0.05 + wSprint * 0.09);
+    b.clavicle_r.rz = 0.045 - wSprint * 0.03 + rArmDrive * 0.075 + shoulderBounce;
     b.upperarm_r.rx = rArmDrive - torsoPitch + swingBack;
-    b.upperarm_r.ry = rArmDrive * (0.18 + wRun * 0.08 + wSprint * 0.10);
-    b.upperarm_r.rz = armRestZ + Math.max(0, -rArmDrive) * 0.08;
-    b.lowerarm_r.rx = Math.max(0.18, rElbow * (0.76 + wMove * 0.24));
-    b.hand_r.rx = 0.08 + wSprint * 0.06 + rArmDrive * 0.08;
-    b.hand_r.ry = -rArmDrive * 0.025;
-    b.hand_r.rz = -rArmDrive * 0.018;
+    b.upperarm_r.ry = -rArmDrive * (0.20 + wRun * 0.09 + wSprint * 0.12);
+    b.upperarm_r.rz = armRestZ + Math.max(0, -rArmDrive) * 0.07 - Math.max(0, rArmDrive) * 0.04;
+    b.lowerarm_r.rx = Math.max(0.16, rElbow * (0.78 + wMove * 0.22));
+    b.hand_r.rx = 0.06 + wSprint * 0.06 + rWristLag * 0.16;
+    b.hand_r.ry = -rArmDrive * 0.045;
+    b.hand_r.rz = rArmDrive * 0.032;
 
     // Respiração secundária durante a locomoção: o abdômen inicia a expansão,
     // a caixa torácica acompanha com pequeno atraso e as clavículas cedem.
