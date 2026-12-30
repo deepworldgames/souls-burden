@@ -111,8 +111,13 @@ export class CombatAnimator {
     }
     if (combat.busy) return;
     const breath = Math.sin(this.clock * 1.7), drift = Math.sin(this.clock * 0.73);
-    bump("spine_02", 0, breath * 0.018);
-    bump("spine_01", 2, drift * 0.014);
+    // Respiração distribuída pela caixa torácica, com atraso sutil entre abdômen e peito.
+    bump("spine_01", 0, breath * 0.006);
+    bump("spine_02", 0, breath * 0.014);
+    bump("spine_03", 0, breath * 0.022);
+    bump("spine_01", 2, drift * 0.010);
+    bump("spine_02", 2, drift * 0.014);
+    bump("spine_03", 2, drift * 0.018);
     bump("upperarm_r", 2, -breath * 0.022);
     bump("upperarm_l", 2, breath * 0.015);
     bump("lowerarm_r", 0, drift * 0.035);
@@ -127,9 +132,16 @@ export class CombatAnimator {
     bump("hand_r", 0, Math.sin(step - 1.3) * swing * 0.4);
     bump("upperarm_l", 0, -Math.sin(step) * swing * 0.45);
     bump("lowerarm_l", 0, -Math.sin(step - 0.7) * swing * 0.25);
-    bump("spine_03", 1, Math.sin(step) * swing * 0.35);
+    // O tórax acompanha o braço oposto e contrarroda em relação à pelve;
+    // a região superior inclina-se ligeiramente para a frente durante a passada.
+    bump("spine_01", 1, -Math.sin(step) * swing * 0.10);
+    bump("spine_02", 1, Math.sin(step) * swing * 0.22);
+    bump("spine_03", 1, Math.sin(step) * swing * 0.34);
+    bump("spine_01", 2, Math.cos(step) * swing * 0.10);
+    bump("spine_02", 2, Math.cos(step) * swing * 0.16);
+    bump("spine_03", 2, Math.cos(step) * swing * 0.20);
+    bump("spine_02", 0, gait.walk * 0.025 + gait.run * 0.055 + gait.sprint * 0.085 + Math.cos(step * 2) * swing * 0.08);
+    bump("spine_03", 0, gait.walk * 0.035 + gait.run * 0.065 + gait.sprint * 0.10 + Math.cos(step * 2) * swing * 0.10);
     bump("neck", 1, -Math.sin(step) * swing * 0.35);
-    bump("spine_01", 2, Math.cos(step) * swing * 0.12);
-    bump("spine_02", 0, (gait.run * 0.08 + gait.sprint * 0.1) + Math.cos(step * 2) * swing * 0.08);
   }
 }
